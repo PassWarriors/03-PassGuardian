@@ -48,4 +48,9 @@ Thumbs.db
 
 # Local environment and secrets
 .env
-.env.local
+.env.*
+!.env.example
+!.env.test.example
+
+# Local MySQL user creation script with real credentials
+database/DDL/create-app-user.sql
