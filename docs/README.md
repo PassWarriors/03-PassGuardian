@@ -4,7 +4,7 @@
 
 A pasta `docs/` reúne a documentação técnica e de produto do PASSGUARDIAN. Seu conteúdo registra o problema, as decisões, os requisitos, os modelos e as definições de interface que orientam o desenvolvimento — sem substituir o código-fonte ou os artefatos de banco de dados.
 
-> **Status:** a estrutura está preparada para receber a documentação. Os documentos serão adicionados gradualmente; não há implementação de funcionalidades nesta pasta.
+> **Status:** documentação de arquitetura, requisitos, segurança e UML produzida e alinhada à implementação.
 
 ## Organização interna
 

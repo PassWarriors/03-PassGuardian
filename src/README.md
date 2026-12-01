@@ -4,7 +4,7 @@
 
 A pasta `src/` concentra todo o código Java, os recursos internos da aplicação e os testes automatizados. A organização segue a separação em `src/main/` (código de produção) e `src/test/` (testes), no layout convencional de projetos Java.
 
-> **Status:** a estrutura de pacotes está preparada, mas ainda não contém classes. O build ainda não foi configurado e não há `pom.xml` no repositório.
+> **Status:** implementado. O `pom.xml` está configurado, as camadas MVC + DAO + Service, a segurança, a integração HIBP e a interface Swing estão presentes, com testes unitários e de integração.
 
 ## Organização interna
 
@@ -15,7 +15,7 @@ A pasta `src/` concentra todo o código Java, os recursos internos da aplicaçã
 | `config/` | Configurações de inicialização e carregamento de parâmetros da aplicação. |
 | `controller/` | Controladores MVC que recebem eventos da interface e coordenam serviços. |
 | `dao/` | Acesso a dados: consultas, operações CRUD e mapeamento entre banco e modelo. |
-| `database/` | Conexões, transações e infraestrutura comum de persistência para MySQL/SQLite. |
+| `database/` | Conexões, transações e infraestrutura comum de persistência para MySQL. |
 | `integration/hibp/` | Integração com a API Have I Been Pwned, incluindo o fluxo de k-Anonymity. |
 | `model/` | Entidades de domínio, objetos de valor e enumerações do sistema. |
 | `security/crypto/` | Criptografia e descriptografia dos dados sensíveis. |
@@ -47,7 +47,7 @@ Esses recursos são os efetivamente consumidos pelo aplicativo. Os originais e m
 | `security/` | Testes de criptografia, hashing e proteção de dados. |
 | `service/` | Testes das regras de negócio e casos de uso. |
 
-Os pacotes de teste devem espelhar os pacotes testados. Novos testes devem ser adicionados à medida que as classes correspondentes forem implementadas.
+Os pacotes de teste espelham os pacotes testados. A suíte cobre modelos, Argon2id, AES-GCM, HIBP e o fluxo completo de autenticação, cofres, categorias e credenciais contra um banco de teste separado.
 
 ## Tipos de arquivos
 
@@ -64,4 +64,4 @@ Arquivos `.java` em `main` e `test`; arquivos de configuração, ícones, imagen
 
 ## Relação com o restante do projeto
 
-O código em `src/` implementará os requisitos documentados em `docs/`, usará os artefatos de [`database/`](../database/README.md) por meio da camada de persistência e será apoiado pelos scripts de [`scripts/`](../scripts/README.md). A configuração de build deverá ser adicionada na raiz quando o processo de implementação for iniciado.
+O código em `src/` implementa os requisitos documentados em `docs/`, usa os artefatos de [`database/`](../database/README.md) por meio da camada de persistência e é construído pelo `pom.xml` da raiz. A documentação de arquitetura, requisitos e segurança fica em [`docs/`](../docs/README.md).
