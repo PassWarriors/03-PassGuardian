@@ -46,6 +46,9 @@ Thumbs.db
 *.sqlite
 *.sqlite3
 
+# Runtime data from the isolated MySQL instance
+.runtime/
+
 # Local environment and secrets
 .env
 .env.*
