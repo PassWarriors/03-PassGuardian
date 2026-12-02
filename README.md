@@ -1,8 +1,24 @@
-# PASSGUARDIAN
+# PassGuardian V 0.1.0
 
 **PASSGUARDIAN** é um gerenciador de senhas desktop desenvolvido em Java 17 pela startup fictícia **PASSWARRIORS**, como projeto da disciplina de Programação Orientada a Objetos.
 
 > **Status:** implementação funcional concluída para o escopo acadêmico. Build e 29 testes automatizados validados com JDK 17 e Maven. O sistema não deve ser apresentado como pronto para produção.
+
+## Versão
+
+**Versão atual:** 0.1.0 — 2026-12-01
+
+| Versão | Data | Tipo | Mudança |
+|---|---|---|---|
+| 0.1.0 | 2026-12-01 | Inicial | Implementação do escopo acadêmico: autenticação Argon2id, cofres, categorias, credenciais com AES-256-GCM, hierarquia KEK/DEK, HIBP, interface Swing, testes e automação do MySQL. |
+
+Critérios de incremento, sempre sincronizados entre este README e o `pom.xml`:
+
+- **X (major):** mudanças grandes ou incompatíveis, como alteração de arquitetura, esquema incompatível ou novo escopo de domínio.
+- **Y (minor):** novas funcionalidades compatíveis, como novos casos de uso, telas, serviços, scripts ou integrações.
+- **Z (patch):** correções de bugs, ajustes pequenos, correções de documentação e atualizações pontuais de dependências.
+
+As versões são registradas sem o sufixo `-SNAPSHOT`.
 
 ## Objetivo
 
@@ -116,7 +132,7 @@ mvn exec:java
 
 Para habilitar os testes de integração, copie `.env.test.example` para `.env.test` (arquivo ignorado pelo Git) e preencha com o banco de testes. Depois carregue-o antes de `mvn test`. Sem essas variáveis, os testes de integração são ignorados e os testes unitários continuam executando.
 
-O JAR é gerado em `target/passguardian-0.1.0-SNAPSHOT.jar`.
+O JAR é gerado em `target/passguardian-0.1.0.jar`.
 
 ## Estrutura
 

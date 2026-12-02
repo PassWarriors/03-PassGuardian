@@ -211,7 +211,7 @@ mvn exec:java
 Ou, após o empacotamento, pela classe principal:
 
 ```bash
-java -cp target/passguardian-0.1.0-SNAPSHOT.jar \
+java -cp target/passguardian-0.1.0.jar \
   br.com.passwarriors.passguardian.PassGuardianApplication
 ```
 
