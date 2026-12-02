@@ -45,29 +45,39 @@ Sem Spring, Hibernate ou JPA.
 
 ## Preparação do banco
 
-1. Crie o banco e as tabelas:
+A criação do banco está automatizada em [`scripts/database/`](scripts/database/README.md). O fluxo cria `passguardian`, `passguardian_test`, o usuário DML da aplicação e aplica o schema canônico. Nada é removido.
+
+Antes, crie e preencha o `.env` conforme a seção **Configuração**.
+
+Com o MySQL do sistema e acesso administrativo:
 
 ```bash
-mysql -u root -p < database/DDL/initial-schema.sql
+./scripts/database/setup-database.sh
 ```
 
-2. Crie o usuário da aplicação:
+Se o administrador exigir senha ou conexão TCP:
 
 ```bash
-cp database/DDL/create-app-user.sql.example database/DDL/create-app-user.sql
-# edite {{APP_USER}} e {{APP_PASSWORD}}
-mysql -u root -p < database/DDL/create-app-user.sql
+MYSQL_ADMIN_USER=root \
+MYSQL_ADMIN_PASSWORD='senha-admin' \
+MYSQL_ADMIN_HOST=127.0.0.1 \
+MYSQL_ADMIN_PORT=3306 \
+./scripts/database/setup-database.sh
 ```
 
-O usuário da aplicação recebe apenas `SELECT`, `INSERT`, `UPDATE` e `DELETE`. Não use `root` na aplicação.
-
-Para testes de integração, crie também o banco `passguardian_test`, conceda ao mesmo usuário as permissões DML e aplique o mesmo schema trocando o nome do banco:
+Sem acesso administrativo ao MySQL do sistema, use uma instância isolada de desenvolvimento:
 
 ```bash
-mysql -u root -p -e "CREATE DATABASE passguardian_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
-mysql -u root -p -e "GRANT SELECT, INSERT, UPDATE, DELETE ON passguardian_test.* TO 'passguardian_app'@'localhost';"
-sed 's/`passguardian`/`passguardian_test`/g' database/DDL/initial-schema.sql | mysql -u root -p
+./scripts/database/setup-database.sh --isolated
 ```
+
+Ela escuta em `127.0.0.1:3307` e guarda os dados em `${TMPDIR:-/tmp}/passguardian-mysql-$UID/` (temporário e efêmero). Ajuste o `.env` para essa porta. Para desligar:
+
+```bash
+./scripts/database/stop-isolated-mysql.sh
+```
+
+O usuário da aplicação recebe apenas `SELECT`, `INSERT`, `UPDATE` e `DELETE`; `root` nunca é usado pela aplicação. Para executar cada etapa separadamente, consulte [`scripts/database/README.md`](scripts/database/README.md).
 
 ## Configuração
 

@@ -145,29 +145,30 @@ PASSGUARDIAN_DB_PASSWORD
 
 O arquivo `.env.example` documenta o formato. O `.env` real é ignorado pelo Git.
 
-O usuário MySQL da aplicação não é `root` e recebe apenas `SELECT`, `INSERT`, `UPDATE` e `DELETE` no banco `passguardian`.
+O usuário MySQL da aplicação não é `root` e recebe apenas `SELECT`, `INSERT`, `UPDATE` e `DELETE` nos bancos `passguardian` e `passguardian_test`.
 
 ---
 
 ## 8. Banco de dados
 
-- Banco: `passguardian`.
+- Banco da aplicação: `passguardian`.
+- Banco de testes: `passguardian_test`.
 - Engine: InnoDB.
 - Charset: `utf8mb4`.
 - Script de criação: `database/DDL/initial-schema.sql`.
+- Automação de criação: `scripts/database/setup-database.sh`.
 - Migração inicial: `database/migrations/V001__initial_schema.sql`.
 - Migração do material de chave: `database/migrations/V002__chaves_usuario.sql`.
 - DER e dicionário: `database/DER/passguardian-der.md`.
-- Usuário da aplicação: modelo em `database/DDL/create-app-user.sql.example`.
+- Usuário da aplicação: criado por `scripts/database/02-create-app-user.sh`, com apenas DML.
 
 Ordem de preparação:
 
-1. Executar `initial-schema.sql` como administrador.
-2. Copiar `create-app-user.sql.example` para `create-app-user.sql`, preencher e executar.
-3. Configurar as variáveis de ambiente.
-4. Validar a conexão pela aplicação.
+1. Configurar as variáveis de ambiente no `.env`.
+2. Executar `scripts/database/setup-database.sh` (ou `--isolated` sem acesso administrativo).
+3. Validar a conexão pela aplicação.
 
-Nenhum comando é executado automaticamente sem autorização.
+O script cria os dois bancos, o usuário DML e aplica o schema; é idempotente e não remove dados. Nenhum comando é executado automaticamente sem autorização.
 
 ---
 

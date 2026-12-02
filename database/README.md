@@ -4,7 +4,7 @@
 
 A pasta `database/` reúne os artefatos de modelagem e definição do banco de dados relacional do PASSGUARDIAN, implementado em MySQL 8. Ela documenta e versiona a estrutura, os dados iniciais e a evolução do esquema; o código Java de acesso fica em `src/main/java/.../dao/` e `.../database/`.
 
-> **Status:** esquema implementado em `DDL/initial-schema.sql`, com migrações versionadas e DER atualizado.
+> **Status:** esquema implementado em `DDL/initial-schema.sql`, com migrações versionadas e DER atualizado. A criação completa do ambiente é automatizada por [`scripts/database/setup-database.sh`](../scripts/database/setup-database.sh).
 
 ## Organização interna
 
@@ -22,7 +22,7 @@ A pasta `database/` reúne os artefatos de modelagem e definição do banco de d
 São áreas diferentes:
 
 - `database/scripts/` contém SQL versionado junto ao esquema, como consultas de diagnóstico e rotinas de manutenção.
-- [`scripts/database/`](../scripts/database/) contém a automação executável que opera o banco, como backup, restauração e aplicação de scripts. Ela não substitui os artefatos SQL desta pasta.
+- [`scripts/database/`](../scripts/database/) contém a automação executável usada para criar o banco: instância isolada, bancos, usuário DML, aplicação do schema e validação. Ela não substitui os artefatos SQL desta pasta.
 
 ## Tipos de arquivos
 

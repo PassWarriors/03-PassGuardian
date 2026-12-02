@@ -65,78 +65,79 @@ As versões exatas podem variar; ajuste os caminhos conforme os diretórios extr
 
 ## 3. MySQL
 
-### 3.1 Banco da aplicação
+### 3.1 Criação automatizada
 
-Verificar o serviço:
+Verificar o serviço e o cliente:
 
 ```bash
 systemctl is-active mysql
 mysql --version
 ```
 
-Criar o banco e as tabelas como administrador:
+O projeto possui um fluxo único que cria os bancos da aplicação e de testes, o usuário DML e aplica o schema:
 
 ```bash
-sudo mysql < database/DDL/initial-schema.sql
+cp .env.example .env
+# edite PASSGUARDIAN_DB_USER e PASSGUARDIAN_DB_PASSWORD
+
+./scripts/database/setup-database.sh
 ```
 
-Criar o usuário da aplicação:
+O acesso administrativo padrão é `root` via socket local. Se o administrador usar senha ou TCP:
 
 ```bash
-cp database/DDL/create-app-user.sql.example database/DDL/create-app-user.sql
+MYSQL_ADMIN_USER=root \
+MYSQL_ADMIN_PASSWORD='senha-admin' \
+MYSQL_ADMIN_HOST=127.0.0.1 \
+MYSQL_ADMIN_PORT=3306 \
+./scripts/database/setup-database.sh
 ```
 
-Edite `database/DDL/create-app-user.sql` e substitua:
+Quando o socket exigir privilégios elevados, execute o script em uma sessão já autorizada (por exemplo, `sudo ./scripts/database/setup-database.sh`). O script em si não chama `sudo` e não instala pacotes.
 
-- `{{APP_USER}}` pelo nome do usuário, por exemplo `passguardian_app`;
-- `{{APP_PASSWORD}}` por uma senha forte.
+O fluxo é idempotente e não executa `DROP DATABASE`, `DROP TABLE` ou `TRUNCATE`. Ele cria:
 
-Depois:
+- `passguardian` e `passguardian_test` com `utf8mb4_unicode_ci`;
+- usuário `passguardian_app` em `localhost` e `127.0.0.1`;
+- grants `SELECT`, `INSERT`, `UPDATE` e `DELETE` nos dois bancos;
+- as cinco tabelas do schema canônico.
 
-```bash
-sudo mysql < database/DDL/create-app-user.sql
-```
-
-O arquivo preenchido é ignorado pelo Git. Não o versione.
-
-Verificar:
+Verificação:
 
 ```bash
-sudo mysql -e "SHOW DATABASES LIKE 'passguardian';"
-sudo mysql -e "SELECT user, host FROM mysql.user WHERE user = 'passguardian_app';"
+mysql -u root -p -e "SHOW DATABASES LIKE 'passguardian%';"
 ```
 
 ### 3.2 Banco de testes
 
-Os testes de integração usam um banco separado e só rodam quando `PASSGUARDIAN_TEST_DB_URL` está definida. Crie `passguardian_test` com o mesmo esquema e conceda DML ao usuário da aplicação. Como `initial-schema.sql` contém `USE passguardian`, troque o nome do banco ao aplicar no banco de testes:
+Os testes de integração usam `passguardian_test` e só rodam quando `PASSGUARDIAN_TEST_DB_URL` está definida. O `setup-database.sh` já cria esse banco, concede DML ao mesmo usuário e aplica o schema.
 
-```bash
-sudo mysql -e "CREATE DATABASE passguardian_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
-sudo mysql -e "GRANT SELECT, INSERT, UPDATE, DELETE ON passguardian_test.* TO 'passguardian_app'@'localhost';"
-sed 's/`passguardian`/`passguardian_test`/g' database/DDL/initial-schema.sql | sudo mysql
-```
-
-Nunca aponte os testes para o banco de produção/desenvolvimento real: o teste limpa as tabelas antes e depois de cada caso.
+Nunca aponte os testes para o banco de desenvolvimento real: o teste limpa as tabelas antes e depois de cada caso. O script recusa nomes de banco iguais para aplicação e testes.
 
 ### 3.3 Instância isolada (alternativa sem `sudo`)
 
-Quando não há acesso administrativo ao MySQL do sistema, é possível inicializar uma instância isolada em `/tmp` para desenvolvimento e testes:
+Quando não há acesso administrativo ao MySQL do sistema, use:
 
 ```bash
-mkdir -p /tmp/opencode/mysql-data /tmp/opencode/mysql-run
-mysqld --no-defaults --initialize-insecure \
-  --datadir=/tmp/opencode/mysql-data --basedir=/usr
-
-mysqld --no-defaults \
-  --datadir=/tmp/opencode/mysql-data \
-  --socket=/tmp/opencode/mysql-run/mysql.sock \
-  --port=3307 --bind-address=127.0.0.1 \
-  --pid-file=/tmp/opencode/mysql-run/mysql.pid \
-  --log-error=/tmp/opencode/mysql-run/mysql.log \
-  --mysqlx=0 &
+./scripts/database/setup-database.sh --isolated
 ```
 
-Depois, crie os bancos, o usuário DML e aplique o schema usando o socket ou a porta 3307. Essa instância é efêmera e não substitui a instalação administrada.
+A instância é inicializada em `${TMPDIR:-/tmp}/passguardian-mysql-$UID/` (temporária e efêmera), escuta apenas em `127.0.0.1:3307` e usa root sem senha. Ela é exclusiva para desenvolvimento e testes locais; não substitui a instalação administrada. Ajuste o `.env` para a porta 3307.
+
+Para desligar sem apagar os dados:
+
+```bash
+./scripts/database/stop-isolated-mysql.sh
+```
+
+Detalhes, variáveis e solução de problemas: [`scripts/database/README.md`](../scripts/database/README.md).
+
+### 3.4 Artefatos SQL
+
+- [`database/DDL/initial-schema.sql`](../../database/DDL/initial-schema.sql): schema canônico aplicado pelo script.
+- [`database/migrations/`](../../database/migrations/): evolução incremental para bancos existentes.
+- [`database/DDL/create-app-user.sql.example`](../../database/DDL/create-app-user.sql.example): alternativa manual para criação do usuário, sem senha real.
+
 
 ---
 
