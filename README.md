@@ -78,6 +78,8 @@ Essas configurações ficam em `src/br/com/passwarriors/passguardian/conexao/Con
 
 Na primeira execução, o sistema pergunta se pode criar o banco `dbPassGuardian` e as tabelas `tbUsuario` e `tbCredencial`. Ele não altera nem remove bancos existentes.
 
+> Os IDs das credenciais são gerados pelo `AUTO_INCREMENT` do MySQL. Excluir registros não reinicia o contador; para recomeçar no ID 1, é necessário truncar a tabela `tbCredencial` com a aplicação fechada.
+
 ### MySQL isolado de desenvolvimento
 
 Se você não tiver um MySQL local configurado, use o script incluído:
