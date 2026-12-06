@@ -16,7 +16,7 @@
 | Banco | MySQL 8 |
 | Persistência | JDBC, `PreparedStatement`, `ResultSet`, try-with-resources |
 | Arquitetura | MVC + DAO + Service |
-| Interface | Desktop Swing, preservando o protótipo HIBP como referência |
+| Interface | Terminal Linux, com cores ANSI de 24 bits e fallback ASCII |
 | Pacote-base | `br.com.passwarriors.passguardian` |
 | Criptografia de credenciais | AES-GCM |
 | Hash de autenticação | Argon2id (BouncyCastle), implementado |
@@ -50,12 +50,13 @@ O pacote `model` é compartilhado. `util` e `config` não dependem das camadas d
 |---|---|---|
 | `model` | Entidades, invariantes e relacionamentos | SQL, JDBC, criptografia, UI |
 | `dao` | CRUD, consultas, mapeamento `ResultSet` ↔ Model | Regras de negócio, criptografia, UI |
-| `service` | Casos de uso, validações, transações, orquestração | SQL direto, Swing |
+| `service` | Casos de uso, validações, transações, orquestração | SQL direto, lógica de apresentação |
 | `controller` | Coordenar UI e Services, traduzir resultados | SQL, criptografia, regras de negócio |
-| `ui` | Telas, componentes, eventos | SQL, regras de negócio, criptografia |
+| `ui` | Menus, entrada, formatação e navegação no terminal | SQL, regras de negócio, criptografia |
 | `database` | Obtenção de conexões JDBC e configuração | SQL de domínio, transações de negócio |
 | `security/crypto` | Criptografia e descriptografia AES-GCM | Persistência, UI |
 | `security/hashing` | Hash e verificação de senhas de autenticação | Persistência, UI |
+| `security/password` | Análise heurística e geração com `SecureRandom` | Persistência, UI, acesso a chaves |
 | `integration/hibp` | HTTP, k-Anonymity e tratamento da resposta | UI, persistência |
 | `config` | Carregamento de configurações | Credenciais versionadas |
 | `util` | Utilitários independentes | Regras de domínio |
@@ -73,7 +74,7 @@ PassGuardianApplication
  ├── cria DAOs
  ├── cria Services
  ├── cria Controllers
- └── inicia a tela principal
+ └── inicia a interface de terminal
 ```
 
 Cada classe recebe suas dependências pelo construtor. Não serão usados singletons globais nem conexões estáticas compartilhadas.
@@ -193,10 +194,17 @@ mvn exec:java
 
 A aplicação exige as variáveis `PASSGUARDIAN_DB_URL`, `PASSGUARDIAN_DB_USER` e `PASSGUARDIAN_DB_PASSWORD`. Os testes de integração são habilitados por `PASSGUARDIAN_TEST_DB_URL` e usam um banco separado. O procedimento de instalação está em `docs/architecture/environment-setup.md`.
 
+### Interface de terminal
+
+- `Terminal`: cores ANSI de 24 bits, molduras Unicode/ASCII, títulos e mensagens.
+- `EntradaConsole`: leitura de linhas e de senhas com `Console.readPassword()` quando disponível.
+- `ConsoleView`: dashboard, listagens, detalhes, análise e resultados HIBP.
+- `PassGuardianConsole` e menus: autenticação, dashboard, credenciais, cofres, categorias, conta e ferramentas.
+- `security/password`: `AnalisadorSenha` e `GeradorSenha`, sem acesso a banco ou chaves.
+
 ---
 
 ## 10. Pendências arquiteturais
 
-1. Definição da escala de `forca` e `nivel_forca`.
-2. Definição do fluxo de recuperação de acesso.
-3. Empacotamento/instalação para distribuição.
+1. Definição do fluxo de recuperação de acesso.
+2. Empacotamento/instalação para distribuição.

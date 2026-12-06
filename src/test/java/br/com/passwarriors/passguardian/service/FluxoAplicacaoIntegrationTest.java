@@ -112,14 +112,19 @@ class FluxoAplicacaoIntegrationTest {
         assertEquals("MinhaSenha!42",
                 credencialService.revelarSenha(sessao, credencial.getId()));
         assertEquals(1, credencialService.listarPorCofre(sessao, cofre.getId()).size());
+        assertNotNull(credencial.getForca());
+        assertNotNull(credencial.getNivelForca());
+        assertTrue(credencial.getForca() >= 0 && credencial.getForca() <= 100);
 
-        credencialService.atualizar(
+        Credencial atualizada = credencialService.atualizar(
                 sessao, credencial.getId(), cofre.getId(), categoria.getId(),
                 "Conta de e-mail", "julio@example.com", "NovaSenha!43",
                 null, null);
 
         assertEquals("NovaSenha!43",
                 credencialService.revelarSenha(sessao, credencial.getId()));
+        assertNotNull(atualizada.getForca());
+        assertNotNull(atualizada.getNivelForca());
         assertEquals(ResultadoHibp.Status.VAZADA,
                 credencialService.verificarVazamento(sessao, credencial.getId()).status());
 

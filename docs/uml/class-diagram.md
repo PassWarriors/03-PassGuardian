@@ -1,6 +1,6 @@
 # Diagrama de classes — PASSGUARDIAN
 
-**Versão:** 1.1 — modelo de domínio e camadas implementadas.
+**Versão:** 1.2 — modelo de domínio e camadas implementadas.
 
 ---
 
@@ -134,13 +134,20 @@ PassGuardianApplication
  ├── dao/UsuarioDAO, CofreDAO, CategoriaDAO, CredencialDAO, ChaveUsuarioDAO
  ├── security/hashing/PasswordHasher, security/crypto/AesGcmCipher,
  │   security/crypto/GerenciadorChaves
+ ├── security/password/AnalisadorSenha, GeradorSenha, AnaliseSenha,
+ │   ClassificacaoSenha, OpcoesGeracaoSenha, SenhaGerada
  ├── integration/hibp/HibpClient
  ├── service/AutenticacaoService, CofreService, CategoriaService,
- │   CredencialService, SessaoUsuario
+ │   CredencialService, FerramentasSenhaService, SessaoUsuario
  ├── controller/AutenticacaoController, CofreController,
- │   CategoriaController, CredencialController
- └── ui/screens/LoginFrame, MainFrame, CadastroDialog,
-     AlterarSenhaDialog, CredencialDialog, SenhaReveladaDialog
+ │   CategoriaController, CredencialController,
+ │   FerramentasSenhaController
+ ├── util/CredencialFiltro
+ └── ui/console/PassGuardianConsole, Terminal, EntradaConsole,
+     ConsoleView, MenuPrincipalConsole, MenuCredenciaisConsole,
+     FormularioCredencialConsole, GeradorSenhaConsole,
+     MenuFerramentasConsole, MenuContaConsole, MenuCofresConsole,
+     MenuCategoriasConsole
 ```
 
 `ChaveUsuarioDAO` persiste `RegistroChaveUsuario` em `chaves_usuario`. Esse registro é um DTO de persistência, não um Model de domínio. A DEK é transportada em memória por `SessaoUsuario` e nunca é exposta pela UI.

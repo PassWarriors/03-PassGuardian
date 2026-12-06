@@ -7,11 +7,11 @@
 
   <groupId>br.com.passwarriors</groupId>
   <artifactId>passguardian</artifactId>
-  <version>0.1.0</version>
+  <version>0.2.0</version>
   <packaging>jar</packaging>
 
   <name>PASSGUARDIAN</name>
-  <description>Gerenciador de senhas desktop com Java 17, JDBC e MySQL 8</description>
+  <description>Gerenciador de senhas para terminal com Java 17, JDBC e MySQL 8</description>
 
   <properties>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>

@@ -211,13 +211,22 @@ mvn exec:java
 Ou, após o empacotamento, pela classe principal:
 
 ```bash
-java -cp target/passguardian-0.1.0.jar \
+java -cp target/passguardian-0.2.0.jar \
   br.com.passwarriors.passguardian.PassGuardianApplication
 ```
 
+A interface aceita `--no-color`, `--ascii`, `--width=N` e `--help`:
+
+```bash
+mvn exec:java -Dexec.args="--no-color"
+mvn exec:java -Dexec.args="--ascii --width=90"
+```
+
+Quando a saída não é um terminal interativo, as cores são desativadas automaticamente. As variáveis `NO_COLOR`, `PASSGUARDIAN_NO_COLOR` e `PASSGUARDIAN_ASCII` também controlam a apresentação.
+
 O `pom.xml` não gera um JAR executável com dependências embutidas; para executar fora do Maven, inclua o classpath das dependências ou use `mvn exec:java`.
 
-A aplicação valida a conexão com o banco antes de abrir a tela de login. Se a conexão falhar, uma mensagem orienta a conferir as variáveis de ambiente e o MySQL.
+A aplicação valida a conexão com o banco antes de abrir a tela de autenticação. Se a conexão falhar, uma mensagem orienta a conferir as variáveis de ambiente e o MySQL.
 
 ---
 

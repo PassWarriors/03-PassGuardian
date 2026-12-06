@@ -150,4 +150,4 @@ A camada Service deve tratar esses casos e nunca usar `ON DELETE CASCADE`.
 - `senha_cifrada` e `nonce` são os dados criptográficos da credencial.
 - `chaves_usuario` guarda o salt/parâmetros do Argon2id e a DEK encapsulada; nunca guarda a senha mestra, a KEK ou a DEK em claro.
 - A estratégia KEK/DEK está detalhada em `docs/security/security-architecture.md`.
-- `forca` e `nivel_forca` permanecem nulos até a definição da escala.
+- `forca` e `nivel_forca` são preenchidos na criação da credencial e quando a senha é alterada.

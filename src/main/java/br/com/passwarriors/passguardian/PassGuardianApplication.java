@@ -5,6 +5,7 @@ import br.com.passwarriors.passguardian.controller.AutenticacaoController;
 import br.com.passwarriors.passguardian.controller.CategoriaController;
 import br.com.passwarriors.passguardian.controller.CofreController;
 import br.com.passwarriors.passguardian.controller.CredencialController;
+import br.com.passwarriors.passguardian.controller.FerramentasSenhaController;
 import br.com.passwarriors.passguardian.dao.CategoriaDAO;
 import br.com.passwarriors.passguardian.dao.ChaveUsuarioDAO;
 import br.com.passwarriors.passguardian.dao.CofreDAO;
@@ -19,19 +20,24 @@ import br.com.passwarriors.passguardian.service.AutenticacaoService;
 import br.com.passwarriors.passguardian.service.CategoriaService;
 import br.com.passwarriors.passguardian.service.CofreService;
 import br.com.passwarriors.passguardian.service.CredencialService;
-import br.com.passwarriors.passguardian.ui.screens.LoginFrame;
+import br.com.passwarriors.passguardian.service.FerramentasSenhaService;
+import br.com.passwarriors.passguardian.ui.console.ConsoleView;
+import br.com.passwarriors.passguardian.ui.console.EntradaConsole;
+import br.com.passwarriors.passguardian.ui.console.PassGuardianConsole;
+import br.com.passwarriors.passguardian.ui.console.Terminal;
 
-import javax.swing.JOptionPane;
-import javax.swing.SwingUtilities;
-import javax.swing.UIManager;
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.util.List;
 
 /**
  * Ponto de entrada do PASSGUARDIAN.
  *
  * <p>A injeção de dependências é manual e por construtor. Nenhuma conexão é
  * compartilhada globalmente; os serviços abrem e fecham suas conexões.</p>
+ *
+ * <p>A interface é exclusivamente de terminal. Nenhum toolkit gráfico é
+ * carregado.</p>
  */
 public final class PassGuardianApplication {
 
@@ -39,20 +45,25 @@ public final class PassGuardianApplication {
     }
 
     public static void main(String[] args) {
-        configurarInterface();
+        Terminal terminal = Terminal.criar(args);
+
+        if (contem(args, "--help") || contem(args, "-h")) {
+            new ConsoleView(terminal).ajuda();
+            return;
+        }
 
         DatabaseConfig config;
         try {
             config = DatabaseConfig.fromEnvironment();
         } catch (IllegalStateException excecao) {
-            mostrarFalhaInicial(excecao.getMessage()
+            new ConsoleView(terminal).falhaInicial(excecao.getMessage()
                     + "\n\nDefina PASSGUARDIAN_DB_URL, PASSGUARDIAN_DB_USER e "
                     + "PASSGUARDIAN_DB_PASSWORD. Consulte .env.example.");
             return;
         }
 
         DatabaseConnection database = new DatabaseConnection(config);
-        if (!validarConexao(database)) {
+        if (!validarConexao(database, terminal)) {
             return;
         }
 
@@ -75,6 +86,7 @@ public final class PassGuardianApplication {
                 database, categoriaDAO, credencialDAO);
         CredencialService credencialService = new CredencialService(
                 database, credencialDAO, cofreDAO, categoriaDAO, aes, hibpClient);
+        FerramentasSenhaService ferramentasSenhaService = new FerramentasSenhaService();
 
         AutenticacaoController autenticacaoController =
                 new AutenticacaoController(autenticacaoService);
@@ -82,38 +94,47 @@ public final class PassGuardianApplication {
         CategoriaController categoriaController = new CategoriaController(categoriaService);
         CredencialController credencialController =
                 new CredencialController(credencialService);
+        FerramentasSenhaController ferramentasSenhaController =
+                new FerramentasSenhaController(ferramentasSenhaService);
 
-        SwingUtilities.invokeLater(() -> new LoginFrame(
+        EntradaConsole entrada = new EntradaConsole(terminal);
+        ConsoleView view = new ConsoleView(terminal);
+
+        new PassGuardianConsole(
+                terminal,
+                entrada,
+                view,
                 autenticacaoController,
                 cofreController,
                 categoriaController,
-                credencialController).setVisible(true));
+                credencialController,
+                ferramentasSenhaController).executar();
     }
 
-    private static void configurarInterface() {
-        try {
-            UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
-        } catch (Exception excecao) {
-            // Mantém o look and feel padrão da JVM.
+    private static boolean contem(String[] argumentos, String procurado) {
+        if (argumentos == null) {
+            return false;
         }
+        for (String argumento : argumentos) {
+            if (procurado.equals(argumento)) {
+                return true;
+            }
+        }
+        return false;
     }
 
-    private static boolean validarConexao(DatabaseConnection database) {
+    private static boolean validarConexao(DatabaseConnection database, Terminal terminal) {
+        ConsoleView view = new ConsoleView(terminal);
         try (Connection conexao = database.getConnection()) {
             if (!conexao.isValid(3)) {
-                mostrarFalhaInicial("A conexão com o banco não respondeu.");
+                view.falhaInicial("A conexão com o banco não respondeu.");
                 return false;
             }
             return true;
         } catch (SQLException excecao) {
-            mostrarFalhaInicial("Não foi possível conectar ao banco de dados.\n"
+            view.falhaInicial("Não foi possível conectar ao banco de dados.\n"
                     + "Verifique as variáveis de ambiente e se o MySQL está ativo.");
             return false;
         }
-    }
-
-    private static void mostrarFalhaInicial(String mensagem) {
-        JOptionPane.showMessageDialog(null, mensagem,
-                "PASSGUARDIAN — Falha na inicialização", JOptionPane.ERROR_MESSAGE);
     }
 }

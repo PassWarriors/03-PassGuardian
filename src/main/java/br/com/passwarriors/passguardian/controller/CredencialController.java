@@ -29,6 +29,10 @@ public class CredencialController {
         return credencialService.listarPorUsuario(sessao);
     }
 
+    public Credencial buscar(SessaoUsuario sessao, long id) {
+        return credencialService.buscar(sessao, id);
+    }
+
     public Credencial criar(SessaoUsuario sessao, long cofreId, Long categoriaId,
                             String titulo, String login, String senha,
                             String url, String observacoes) {

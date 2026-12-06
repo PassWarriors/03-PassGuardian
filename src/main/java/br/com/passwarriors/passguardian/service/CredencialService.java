@@ -12,6 +12,8 @@ import br.com.passwarriors.passguardian.model.Credencial;
 import br.com.passwarriors.passguardian.security.crypto.AesGcmCipher;
 import br.com.passwarriors.passguardian.security.crypto.CriptografiaException;
 import br.com.passwarriors.passguardian.security.crypto.TextoCifrado;
+import br.com.passwarriors.passguardian.security.password.AnalisadorSenha;
+import br.com.passwarriors.passguardian.security.password.AnaliseSenha;
 
 import java.sql.Connection;
 import java.sql.SQLException;
@@ -32,6 +34,7 @@ public class CredencialService {
     private final CategoriaDAO categoriaDAO;
     private final AesGcmCipher aes;
     private final HibpClient hibpClient;
+    private final AnalisadorSenha analisadorSenha;
 
     public CredencialService(DatabaseConnection database,
                              CredencialDAO credencialDAO,
@@ -39,12 +42,24 @@ public class CredencialService {
                              CategoriaDAO categoriaDAO,
                              AesGcmCipher aes,
                              HibpClient hibpClient) {
+        this(database, credencialDAO, cofreDAO, categoriaDAO, aes, hibpClient,
+                new AnalisadorSenha());
+    }
+
+    public CredencialService(DatabaseConnection database,
+                             CredencialDAO credencialDAO,
+                             CofreDAO cofreDAO,
+                             CategoriaDAO categoriaDAO,
+                             AesGcmCipher aes,
+                             HibpClient hibpClient,
+                             AnalisadorSenha analisadorSenha) {
         this.database = database;
         this.credencialDAO = credencialDAO;
         this.cofreDAO = cofreDAO;
         this.categoriaDAO = categoriaDAO;
         this.aes = aes;
         this.hibpClient = hibpClient;
+        this.analisadorSenha = analisadorSenha;
     }
 
     public Credencial criar(SessaoUsuario sessao,
@@ -72,12 +87,15 @@ public class CredencialService {
                 throw new ServiceException("Não foi possível proteger a senha.", excecao);
             }
 
+            AnaliseSenha analise = analisadorSenha.analisar(senha);
             Credencial credencial = new Credencial(
                     dados.titulo, dados.login,
                     protegida.getConteudo(), protegida.getNonce(),
                     cofre, categoria);
             credencial.setUrl(dados.url);
             credencial.setObservacoes(dados.observacoes);
+            credencial.setForca(analise.pontuacao());
+            credencial.setNivelForca(analise.classificacao().getRotulo());
 
             return credencialDAO.inserir(conexao, credencial, sessao.getUsuarioId());
         } catch (ServiceException excecao) {
@@ -177,6 +195,9 @@ public class CredencialService {
                     TextoCifrado protegida = aes.cifrar(novaSenha, sessao.getChaveDados());
                     credencial.setSenhaCifrada(protegida.getConteudo());
                     credencial.setNonce(protegida.getNonce());
+                    AnaliseSenha analise = analisadorSenha.analisar(novaSenha);
+                    credencial.setForca(analise.pontuacao());
+                    credencial.setNivelForca(analise.classificacao().getRotulo());
                 } catch (CriptografiaException excecao) {
                     throw new ServiceException("Não foi possível proteger a senha.", excecao);
                 }

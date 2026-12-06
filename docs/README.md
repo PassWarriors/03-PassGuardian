@@ -39,4 +39,4 @@ Documentos em Markdown (`.md`), fontes editáveis de diagramas (`.puml`, `.drawi
 
 ## Relação com o restante do projeto
 
-`docs/requirements/` e `docs/architecture/` orientam a organização de `src/`; `docs/security/` define as regras que deverão ser aplicadas em `src/security/` e na integração HIBP; `docs/ui-ux/` serve de base para as telas e componentes em `src/main/java/.../ui/`. O README principal do repositório oferece apenas a visão geral e aponta para esta documentação.
+`docs/requirements/` e `docs/architecture/` orientam a organização de `src/`; `docs/security/` define as regras que deverão ser aplicadas em `src/security/` e na integração HIBP; `docs/ui-ux/` serve de base para os menus e a apresentação em `src/main/java/.../ui/console/`. O README principal do repositório oferece apenas a visão geral e aponta para esta documentação.

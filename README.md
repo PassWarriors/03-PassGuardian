@@ -1,15 +1,16 @@
-# PassGuardian V 0.1.0
+# PassGuardian V 0.2.0
 
-**PASSGUARDIAN** é um gerenciador de senhas desktop desenvolvido em Java 17 pela startup fictícia **PASSWARRIORS**, como projeto da disciplina de Programação Orientada a Objetos.
+**PASSGUARDIAN** é um gerenciador de senhas para terminal Linux desenvolvido em Java 17 pela startup fictícia **PASSWARRIORS**, como projeto da disciplina de Programação Orientada a Objetos.
 
-> **Status:** implementação funcional concluída para o escopo acadêmico. Build e 29 testes automatizados validados com JDK 17 e Maven. O sistema não deve ser apresentado como pronto para produção.
+> **Status:** implementação funcional concluída para o escopo acadêmico. Build e 99 testes automatizados (6 de integração) validados com JDK 17 e Maven. O sistema não deve ser apresentado como pronto para produção.
 
 ## Versão
 
-**Versão atual:** 0.1.0 — 2026-12-01
+**Versão atual:** 0.2.0 — 2026-12-01
 
 | Versão | Data | Tipo | Mudança |
 |---|---|---|---|
+| 0.2.0 | 2026-12-01 | Minor | Interface exclusivamente de terminal com dashboard, cofre pesquisável, CRUD de credenciais, revelação de senhas, análise de força, gerador com `SecureRandom`, HIBP, cofres e categorias. |
 | 0.1.0 | 2026-12-01 | Inicial | Implementação do escopo acadêmico: autenticação Argon2id, cofres, categorias, credenciais com AES-256-GCM, hierarquia KEK/DEK, HIBP, interface Swing, testes e automação do MySQL. |
 
 Critérios de incremento, sempre sincronizados entre este README e o `pom.xml`:
@@ -26,16 +27,23 @@ Centralizar o armazenamento e a organização de credenciais, protegendo os dado
 
 ## Funcionalidades implementadas
 
+- Interface exclusivamente textual para terminal Linux, sem Swing ou JavaFX.
+- Dashboard com total de senhas, contagem por categoria e os quatro registros mais recentes.
+- Cofre com busca textual por serviço, domínio, e-mail ou usuário.
+- Filtros simultâneos por categoria e por cofre, com paginação da listagem.
+- Criação, leitura, edição e exclusão de credenciais.
+- Revelação de senha sob demanda, com retorno à visualização mascarada.
+- Análise heurística de força de 0 a 100, com classificação, problemas e recomendações; os campos `forca`/`nivel_forca` são preenchidos no cadastro e na troca de senha.
+- Gerador de senhas com `SecureRandom`, grupos selecionáveis, garantia de um caractere por grupo e embaralhamento seguro.
+- Verificação de vazamento via Have I Been Pwned com k-Anonymity (apenas o prefixo SHA-1 de 5 caracteres é enviado).
 - Cadastro e autenticação de usuários com Argon2id.
 - Criação, listagem, renomeação e exclusão de cofres.
 - Criação, listagem, renomeação e exclusão de categorias por usuário.
-- Criação, edição, listagem e exclusão de credenciais.
 - Criptografia das senhas das credenciais com AES-256-GCM.
 - Hierarquia de chaves KEK/DEK: a senha mestra protege a chave de dados, e a troca de senha mestra não exige recifrar todas as credenciais.
-- Revelação de senha sob demanda e cópia para a área de transferência com limpeza após 30 segundos.
-- Verificação de vazamento via Have I Been Pwned com k-Anonymity (apenas o prefixo SHA-1 de 5 caracteres é enviado).
 - Isolamento dos dados por usuário no Service e no banco, com FKs compostas.
-- Interface desktop Swing.
+- Cores ANSI de 24 bits da paleta PASSWARRIORS, com opção sem cor e molduras ASCII quando necessário.
+- Entrada de senhas mascarada com `Console.readPassword()` quando o terminal oferece suporte.
 
 ## Tecnologias
 
@@ -48,8 +56,9 @@ Centralizar o armazenamento e a organização de credenciais, protegendo os dado
 | Arquitetura | MVC + DAO + Service, injeção por construtor |
 | Hash | Argon2id (BouncyCastle) |
 | Criptografia | AES-256-GCM |
+| Aleatoriedade | `SecureRandom` |
 | Testes | JUnit 5 |
-| UI | Swing |
+| UI | Terminal (ANSI de 24 bits e fallback ASCII) |
 
 Sem Spring, Hibernate ou JPA.
 
@@ -58,6 +67,7 @@ Sem Spring, Hibernate ou JPA.
 - JDK 17
 - Maven 3.9+
 - MySQL 8.0+
+- Terminal Linux com suporte a UTF-8 para a apresentação completa
 
 ## Preparação do banco
 
@@ -132,7 +142,18 @@ mvn exec:java
 
 Para habilitar os testes de integração, copie `.env.test.example` para `.env.test` (arquivo ignorado pelo Git) e preencha com o banco de testes. Depois carregue-o antes de `mvn test`. Sem essas variáveis, os testes de integração são ignorados e os testes unitários continuam executando.
 
-O JAR é gerado em `target/passguardian-0.1.0.jar`.
+O JAR é gerado em `target/passguardian-0.2.0.jar`.
+
+### Opções da interface
+
+```bash
+mvn exec:java -Dexec.args="--no-color"
+mvn exec:java -Dexec.args="--ascii"
+mvn exec:java -Dexec.args="--width=90"
+mvn exec:java -Dexec.args="--help"
+```
+
+`NO_COLOR` e `PASSGUARDIAN_NO_COLOR` também desativam as cores. `PASSGUARDIAN_ASCII` força as molduras ASCII. Quando a saída não é um terminal interativo, as cores são desativadas automaticamente.
 
 ## Estrutura
 
@@ -145,9 +166,10 @@ src/main/java/br/com/passwarriors/passguardian/
 ├── database/        # conexão e transações
 ├── integration/hibp # cliente HIBP
 ├── model/           # Usuario, Cofre, Categoria, Credencial
-├── security/        # Argon2id, AES-GCM, KEK/DEK
+├── security/        # Argon2id, AES-GCM, KEK/DEK e ferramentas de senha
 ├── service/         # regras de negócio, sessão e validações
-└── ui/              # telas e componentes Swing
+├── ui/console/      # terminal, entrada, menus e apresentação
+└── util/            # filtro de credenciais sem acesso a dados
 
 database/            # DDL, migrações e DER
 docs/                # arquitetura, requisitos, segurança e UML
@@ -159,8 +181,10 @@ src/test/            # testes unitários e de integração
 - `usuarios.senha_hash` é exclusivo para autenticação e nunca é usado como chave AES.
 - O material de chave fica em `chaves_usuario`: salt e parâmetros do Argon2id, DEK encapsulada e nonce.
 - A senha mestra, a KEK e a DEK em claro nunca são persistidas.
-- A DEK existe apenas em memória durante a sessão autenticada.
+- A DEK existe apenas em memória durante a sessão autenticada e é invalidada ao sair.
 - Credenciais usam AES-GCM com nonce de 12 bytes e tag de 128 bits.
+- A interface não acessa o banco, não executa criptografia e não recebe a DEK.
+- Senhas em claro não são registradas em logs nem mantidas em estruturas permanentes da UI.
 - Nenhuma senha, chave ou token é versionado.
 - A consulta HIBP envia apenas o prefixo de 5 caracteres do SHA-1.
 
@@ -169,7 +193,7 @@ Detalhes em [`docs/security/security-architecture.md`](docs/security/security-ar
 ## Escopo não implementado
 
 - Recuperação de acesso.
-- Análise de força de senha (`forca`/`nivel_forca` permanecem nulos).
+- Cópia de senhas para a área de transferência.
 - Compartilhamento de cofres, sincronização em nuvem e aplicativo mobile.
 - Empacotamento/instalação para distribuição.
 

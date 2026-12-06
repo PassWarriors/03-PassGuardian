@@ -4,6 +4,8 @@
 **Branch:** `Branch-para-Desenvolvimento`  
 **Status:** auditoria concluída; nenhuma implementação de código realizada.
 
+> **Nota histórica:** este documento registra a Etapa 0, anterior à implementação. As referências a Swing descrevem o estado da época; a versão atual usa exclusivamente a interface de terminal em `ui/console/`.
+
 ## 1. Objetivo e método
 
 Esta auditoria verificou a estrutura do repositório, a documentação existente, os artefatos de banco, a configuração de Java/build e o código disponível nas branches. O objetivo é orientar a implementação futura sem antecipar decisões ou criar funcionalidades fictícias.

@@ -148,13 +148,15 @@ Cobertura automatizada em `src/test/java`:
 - `PasswordHasherTest`: formato, verificação, salt aleatório, hash malformado e senha vazia.
 - `AesGcmCipherTest`: ida e volta, chave incorreta, adulteração, nonce inválido, chave de 128 bits e cópia defensiva.
 - `HibpClientTest`: SHA-1 conhecido, parsing do sufixo, contagem inválida e indisponibilidade.
+- `AnalisadorSenhaTest`: pontuação por comprimento e variedade, classificação, senhas comuns, sequências, repetições, anos, sufixos e limites.
+- `GeradorSenhaTest`: `SecureRandom`, comprimento, grupos selecionados, garantia de um caractere por grupo e análise do resultado.
+- `CredencialFiltroTest`: busca sem distinção de caixa e filtros simultâneos por categoria e cofre.
 - `CredencialTest` / `UsuarioTest`: cópias defensivas e `toString` sem segredos.
-- `FluxoAplicacaoIntegrationTest`: cadastro/login, desbloqueio da mesma DEK, isolamento entre usuários, bloqueio de exclusão com dependentes, troca de senha mestra e categoria duplicada.
+- `FluxoAplicacaoIntegrationTest`: cadastro/login, desbloqueio da mesma DEK, isolamento entre usuários, bloqueio de exclusão com dependentes, troca de senha mestra, categoria duplicada e preenchimento de `forca`/`nivel_forca`.
 
 ---
 
 ## 8. Itens ainda não implementados
 
 1. Fluxo de recuperação de acesso.
-2. Análise de força de senha (`forca`/`nivel_forca`).
-3. Proteção contra captura de tela ou keylog no ambiente do usuário.
+2. Proteção contra captura de tela ou keylog no ambiente do usuário.

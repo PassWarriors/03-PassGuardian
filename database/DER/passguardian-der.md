@@ -108,8 +108,8 @@ O índice único `(usuario_id, nome)` também atende à FK de `usuario_id`.
 | `nonce` | `VARBINARY(12)` | não | — | Nonce GCM; `CHECK (OCTET_LENGTH(nonce) = 12)` |
 | `url` | `VARCHAR(2048)` | sim | `NULL` | — |
 | `observacoes` | `TEXT` | sim | `NULL` | — |
-| `forca` | `INT` | sim | `NULL` | Sem escala numérica definida |
-| `nivel_forca` | `VARCHAR(40)` | sim | `NULL` | Sem classificação definida |
+| `forca` | `INT` | sim | `NULL` | Pontuação heurística de 0 a 100 |
+| `nivel_forca` | `VARCHAR(40)` | sim | `NULL` | Classificação: Fraca, Intermediária ou Forte |
 | `criado_em` | `DATETIME` | não | `CURRENT_TIMESTAMP` | — |
 | `atualizado_em` | `DATETIME` | não | `CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP` | — |
 
@@ -257,7 +257,7 @@ Regras:
 
 ## 8. Observações
 
-- `forca` e `nivel_forca` permanecem nulos até a definição documentada da escala de análise.
+- `forca` e `nivel_forca` são preenchidos pelo Service no cadastro da credencial e sempre que a senha é alterada, usando a análise heurística de 0 a 100.
 - `senha_cifrada` armazena o resultado do AES-GCM (texto cifrado + tag de 128 bits). O nonce é armazenado separadamente em `nonce`.
 - Datas são gravadas em UTC pela aplicação e lidas como `LocalDateTime`.
 - O banco não usa o usuário `root` para a aplicação.
