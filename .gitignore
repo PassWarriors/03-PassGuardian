@@ -1,5 +1,7 @@
 # Arquivos compilados
 bin/
+build/
+dist/
 target/
 *.class
 
@@ -7,6 +9,8 @@ target/
 .settings/
 .idea/
 *.iml
+nbproject/private/
+nbproject/genfiles.properties
 
 # Arquivos do sistema operacional
 .DS_Store

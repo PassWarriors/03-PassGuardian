@@ -4,7 +4,7 @@ Gerenciador de senhas para terminal, escrito em **Java 21** com **MySQL 8**, JDB
 
 O projeto foi reescrito no estilo da Agenda de Contatos: poucas classes, fluxo direto e menus simples. A versão completa anterior (cofres, categorias, HIBP, Argon2id, KEK/DEK e 99 testes) continua no histórico do Git.
 
-**Versão atual:** 1.0.0 — 2026-12-06
+**Versão atual:** 1.0.1 — 2026-12-06
 
 ## Funcionalidades
 
@@ -25,7 +25,7 @@ O projeto foi reescrito no estilo da Agenda de Contatos: poucas classes, fluxo d
 | Persistência | JDBC puro com `PreparedStatement` |
 | Criptografia | PBKDF2-HMAC-SHA256 + AES-256-GCM |
 | Interface | Terminal |
-| Build | `javac` + scripts `build.sh` e `run.sh` |
+| Build | `javac` + scripts `build.sh` e `run.sh`; projeto Java SE com Ant no NetBeans |
 
 Sem Maven, Spring, Hibernate ou JPA.
 
@@ -37,6 +37,12 @@ Sem Maven, Spring, Hibernate ou JPA.
 ├── .project
 ├── build.sh
 ├── run.sh
+├── build.xml
+├── manifest.mf
+├── nbproject/
+│   ├── build-impl.xml
+│   ├── project.properties
+│   └── project.xml
 ├── lib/
 │   └── mysql-connector-j-8.4.0.jar
 ├── scripts/
@@ -100,22 +106,30 @@ Se o seu MySQL estiver em outra porta ou exigir senha, altere as constantes de `
 
 ### Pelo Apache NetBeans
 
+O projeto já vem com a configuração nativa de projeto **Java SE com Ant** (`nbproject/`), biblioteca MySQL e classe principal configuradas.
+
 1. Abra o NetBeans.
-2. Escolha **File > Open Project** (ou **File > Import Project > Eclipse Project**, conforme a versão).
+2. Escolha **File > Open Project**.
 3. Selecione a pasta `03-PassGuardian`.
-4. Confirme a importação do projeto Eclipse `PassGuardian`, com as pastas `src` e `lib`.
+4. O NetBeans deve reconhecer o projeto **PassGuardian** (ícone de projeto Java com Ant).
 5. Confirme a classe principal:
    `br.com.passwarriors.passguardian.principal.Principal`.
-6. Para compilar e executar, abra **Window > IDE Tools > Terminal** e rode:
+6. Clique em **Run** (F6). O NetBeans compila para `bin/` e executa a aplicação.
+
+Quando o programa pede uma entrada, o NetBeans mostra uma linha de entrada na parte inferior da janela **Output**. Digite o valor e pressione **Enter**. Nesse modo, a senha fica visível.
+
+Para digitar a senha sem exibi-la, use o Terminal embutido:
+
+1. Abra **Window > IDE Tools > Terminal**.
+2. Execute:
 
 ```bash
-./build.sh
 ./run.sh
 ```
 
-> O PassGuardian é interativo. Se você usar o botão **Run** e a aplicação abrir no painel **Output**, o painel pode não aceitar digitação e o programa parecerá travado. Use o Terminal embutido para ter entrada de teclado e senha mascarada.
+Se as classes ainda não existirem, rode `./build.sh` antes. O Terminal embutido oferece um console real, então `System.console()` libera a leitura mascarada da senha.
 
-Se o NetBeans não reconhecer o projeto Eclipse, crie um projeto **Java with Existing Sources**, adicione `src` como pasta de código, `lib/mysql-connector-j-8.4.0.jar` como biblioteca e defina a classe principal acima.
+> Se o NetBeans abrir uma versão antiga do projeto ou não reconhecer a pasta `nbproject`, feche o projeto e use **File > Open Project** novamente. Não é necessário importar como projeto Eclipse.
 
 ### Pelo Eclipse
 
@@ -143,6 +157,7 @@ O projeto já contém `.project` e `.classpath`. Use **File > Import > Existing 
 
 | Versão | Data | Mudança |
 |---|---|---|
+| 1.0.1 | 2026-12-06 | Suporte nativo ao Apache NetBeans com projeto Java SE/Ant, biblioteca e classe principal pré-configuradas. |
 | 1.0.0 | 2026-12-06 | Reescrita mínima em Java puro: 10 classes, login e CRUD de credenciais com PBKDF2 e AES-GCM. |
 | 0.2.0 | 2026-12-01 | Arquitetura completa com cofres, categorias, HIBP, Argon2id, KEK/DEK, interface de console e 99 testes. Tag `v0.2.0-arquitetura-completa`. |
 
