@@ -4,7 +4,7 @@ Gerenciador de senhas para terminal, escrito em **Java 21** com **MySQL 8**, JDB
 
 O projeto foi reescrito no estilo da Agenda de Contatos: poucas classes, fluxo direto e menus simples. A versão completa anterior (cofres, categorias, HIBP, Argon2id, KEK/DEK e 99 testes) continua no histórico do Git.
 
-**Versão atual:** 1.0.1 — 2026-12-06
+**Versão atual:** 1.0.2 — 2026-12-06
 
 ## Funcionalidades
 
@@ -135,6 +135,20 @@ Se as classes ainda não existirem, rode `./build.sh` antes. O Terminal embutido
 
 O projeto já contém `.project` e `.classpath`. Use **File > Import > Existing Projects into Workspace** e selecione a pasta.
 
+## Conta de demonstração
+
+A base local de desenvolvimento está configurada com a conta:
+
+| Campo | Valor |
+|---|---|
+| E-mail | `root` |
+| Senha mestra | `toor` |
+| Credenciais | nenhuma |
+
+Escolha `2 - Entrar` e informe esses dados. A conta foi criada diretamente na base local para testes; o cadastro pela interface continua exigindo e-mail com `@` e senha mestra de pelo menos 8 caracteres.
+
+> As credenciais `root` / `toor` são deliberadamente fracas e servem apenas para demonstração local. Não use esse padrão em produção.
+
 ## Primeiro uso
 
 1. Escolha `1 - Criar conta`.
@@ -157,6 +171,7 @@ O projeto já contém `.project` e `.classpath`. Use **File > Import > Existing 
 
 | Versão | Data | Mudança |
 |---|---|---|
+| 1.0.2 | 2026-12-06 | Conta de demonstração `root` / `toor` e base de credenciais vazia. |
 | 1.0.1 | 2026-12-06 | Suporte nativo ao Apache NetBeans com projeto Java SE/Ant, biblioteca e classe principal pré-configuradas. |
 | 1.0.0 | 2026-12-06 | Reescrita mínima em Java puro: 10 classes, login e CRUD de credenciais com PBKDF2 e AES-GCM. |
 | 0.2.0 | 2026-12-01 | Arquitetura completa com cofres, categorias, HIBP, Argon2id, KEK/DEK, interface de console e 99 testes. Tag `v0.2.0-arquitetura-completa`. |
