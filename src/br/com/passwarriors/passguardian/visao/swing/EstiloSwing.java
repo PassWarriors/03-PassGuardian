@@ -40,7 +40,7 @@ import javax.swing.text.JTextComponent;
 @SuppressWarnings("serial")
 public final class EstiloSwing {
 
-    public static final String VERSAO = "1.2.0";
+    public static final String VERSAO = "1.2.1";
 
     public static final Color FUNDO = new Color(0xF4F6FA);
     public static final Color SUPERFICIE = Color.WHITE;

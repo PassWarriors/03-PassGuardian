@@ -4,7 +4,7 @@ Gerenciador de senhas em **Java 21**, **MySQL 8**, JDBC puro e criptografia AES-
 
 A autenticação de usuários fica em outro repositório. Este módulo **não exibe tela de login**: ele abre diretamente no cofre usando uma sessão local configurável. A versão completa anterior (cofres, categorias, HIBP, Argon2id, KEK/DEK e 99 testes) continua no histórico do Git.
 
-**Versão atual:** 1.2.0 — 2026-12-06
+**Versão atual:** 1.2.1 — 2026-12-06
 
 ## Funcionalidades
 
@@ -123,6 +123,19 @@ Como não há tela de login, o PassGuardian usa um perfil local para abrir o cof
 
 Se o perfil ainda não existir no banco, ele é criado automaticamente na primeira abertura. Se já existir, a senha configurada precisa corresponder ao hash salvo.
 
+### Credencial de demonstração
+
+Na base demo local, o perfil `root` tem a credencial `RogerAulaDePOO` no ID 1:
+
+| Campo | Valor |
+|---|---|
+| Serviço | `RogerAulaDePOO` |
+| Login | `roger` |
+| Senha | `GitInitGitCommitGitPush` |
+| Observações | `Credencial de demonstração da aula de POO.` |
+
+O próximo ID da tabela permanece em 2. Os dados são fictícios e servem apenas para testes locais.
+
 Para usar outro perfil, defina as variáveis antes de executar:
 
 ```bash
@@ -220,6 +233,7 @@ No terminal, use o menu numérico para adicionar, listar, pesquisar, alterar, ex
 
 | Versão | Data | Mudança |
 |---|---|---|
+| 1.2.1 | 2026-12-06 | Atualiza a credencial demo para `RogerAulaDePOO`, com login `roger` e a senha `GitInitGitCommitGitPush`. |
 | 1.2.0 | 2026-12-06 | Remove a tela de login e abre direto no cofre com sessão local configurável; exclui a pasta de testes vazia. |
 | 1.1.0 | 2026-12-06 | Interface Swing completa com login, cadastro, CRUD, busca, revelação e cópia de senhas, preservando o modo terminal. |
 | 1.0.2 | 2026-12-06 | Conta demo `root` / `toor`, credencial `Whatsapp` no ID 1 e documentação do `AUTO_INCREMENT`. |
