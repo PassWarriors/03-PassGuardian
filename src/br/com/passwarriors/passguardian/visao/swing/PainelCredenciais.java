@@ -61,7 +61,7 @@ import br.com.passwarriors.passguardian.modelo.Credencial;
 public class PainelCredenciais extends JPanel {
 
     private final PassGuardianController controller;
-    private final Runnable aoSair;
+    private final Runnable aoFechar;
 
     private final ModeloTabela modelo = new ModeloTabela();
     private final JTable tabela = new JTable(modelo);
@@ -89,9 +89,9 @@ public class PainelCredenciais extends JPanel {
 
     private boolean modoLimparBusca;
 
-    public PainelCredenciais(PassGuardianController controller, Runnable aoSair) {
+    public PainelCredenciais(PassGuardianController controller, Runnable aoFechar) {
         this.controller = controller;
-        this.aoSair = aoSair;
+        this.aoFechar = aoFechar;
 
         setLayout(new BorderLayout());
         setBackground(EstiloSwing.FUNDO);
@@ -137,7 +137,7 @@ public class PainelCredenciais extends JPanel {
         usuario.setOpaque(false);
         usuario.setLayout(new BoxLayout(usuario, BoxLayout.Y_AXIS));
 
-        JLabel sessao = new JLabel("Sessão ativa");
+        JLabel sessao = new JLabel("Sessão local");
         sessao.setFont(EstiloSwing.fonte(11, Font.PLAIN));
         sessao.setForeground(EstiloSwing.TEXTO_SUAVE);
 
@@ -147,10 +147,10 @@ public class PainelCredenciais extends JPanel {
         usuario.add(Box.createVerticalStrut(2));
         usuario.add(sessao);
 
-        JButton sair = EstiloSwing.secundario("Sair");
+        JButton sair = EstiloSwing.secundario("Fechar");
         sair.addActionListener(e -> {
-            if (aoSair != null) {
-                aoSair.run();
+            if (aoFechar != null) {
+                aoFechar.run();
             }
         });
 

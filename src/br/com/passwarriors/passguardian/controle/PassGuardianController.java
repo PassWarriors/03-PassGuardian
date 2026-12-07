@@ -14,10 +14,11 @@ import br.com.passwarriors.passguardian.modelo.Usuario;
 import br.com.passwarriors.passguardian.seguranca.Criptografia;
 
 /**
- * Regras de negócio do PassGuardian: cadastro, login e CRUD de credenciais.
+ * Regras de negócio do PassGuardian: sessão local e CRUD de credenciais.
  *
- * <p>A chave AES existe apenas em memória durante a sessão. Ao sair da conta,
- * a referência é descartada.</p>
+ * <p>A chave AES existe apenas em memória durante a sessão. Ao encerrar,
+ * a referência é descartada. O login é responsabilidade de outro sistema;
+ * aqui o cofre é aberto diretamente com o perfil local configurado.</p>
  */
 public class PassGuardianController {
 
@@ -32,72 +33,44 @@ public class PassGuardianController {
         this.credencialDAO = credencialDAO;
     }
 
-    public boolean cadastrarUsuario(String nome, String email, String senha)
-            throws SQLException, GeneralSecurityException {
+    /**
+     * Abre a sessão local sem exibir tela de login.
+     *
+     * <p>O perfil é localizado pelo e-mail configurado em
+     * {@code PASSGUARDIAN_EMAIL}. Se ele ainda não existir, é criado com a
+     * senha de {@code PASSGUARDIAN_SENHA}. A senha também é usada para
+     * derivar a chave AES da sessão.</p>
+     */
+    public void abrirSessaoLocal() throws SQLException, GeneralSecurityException {
+        String email = normalizarEmail(SessaoLocal.email());
+        String senha = SessaoLocal.senha();
 
-        nome = nome == null ? "" : nome.trim();
-        email = normalizarEmail(email);
-
-        if (nome.isEmpty() || email.isEmpty() || senha == null || senha.isEmpty()) {
-            throw new IllegalArgumentException("Preencha nome, e-mail e senha mestra.");
-        }
-
-        if (!email.contains("@") || email.startsWith("@") || email.endsWith("@")) {
-            throw new IllegalArgumentException("Informe um e-mail válido.");
-        }
-
-        if (senha.length() < 8) {
-            throw new IllegalArgumentException("A senha mestra deve ter pelo menos 8 caracteres.");
-        }
-
-        if (usuarioDAO.emailExiste(email)) {
-            throw new IllegalArgumentException("Já existe uma conta com este e-mail.");
-        }
-
-        String saltAutenticacao = Criptografia.gerarSalt();
-        String saltCriptografia = Criptografia.gerarSalt();
-        String senhaHash = Criptografia.hashSenha(senha, saltAutenticacao);
-
-        Usuario usuario = new Usuario(
-                nome,
-                email,
-                senhaHash,
-                saltAutenticacao,
-                saltCriptografia
-        );
-
-        return usuarioDAO.adicionar(usuario);
-    }
-
-    public boolean login(String email, String senha)
-            throws SQLException, GeneralSecurityException {
-
-        email = normalizarEmail(email);
-
-        if (email.isEmpty() || senha == null || senha.isEmpty()) {
-            return false;
+        if (email.isEmpty() || senha.isEmpty()) {
+            throw new IllegalArgumentException(
+                    "Configure PASSGUARDIAN_EMAIL e PASSGUARDIAN_SENHA para abrir o perfil local.");
         }
 
         Usuario usuario = usuarioDAO.buscarPorEmail(email);
 
         if (usuario == null) {
-            return false;
+            usuario = criarPerfilLocal(email, senha);
         }
 
         if (!Criptografia.verificarSenha(
                 senha,
                 usuario.getSaltAutenticacao(),
                 usuario.getSenhaHash())) {
-            return false;
+            throw new IllegalArgumentException(
+                    "A senha do perfil local não confere. Verifique PASSGUARDIAN_SENHA.");
         }
 
         this.usuarioLogado = usuario;
-        this.chaveSessao = Criptografia.derivarChave(senha, usuario.getSaltCriptografia());
-
-        return true;
+        this.chaveSessao = Criptografia.derivarChave(
+                senha,
+                usuario.getSaltCriptografia());
     }
 
-    public void logout() {
+    public void encerrarSessao() {
         usuarioLogado = null;
         chaveSessao = null;
     }
@@ -110,7 +83,7 @@ public class PassGuardianController {
                                        String observacoes)
             throws SQLException, GeneralSecurityException {
 
-        exigirLogin();
+        exigirSessao();
 
         servico = textoObrigatorio(servico, "Informe o serviço.");
         login = textoObrigatorio(login, "Informe o login.");
@@ -134,12 +107,12 @@ public class PassGuardianController {
     }
 
     public List<Credencial> listarCredenciais() throws SQLException {
-        exigirLogin();
+        exigirSessao();
         return credencialDAO.listarPorUsuario(usuarioLogado.getId());
     }
 
     public List<Credencial> pesquisarCredenciais(String termo) throws SQLException {
-        exigirLogin();
+        exigirSessao();
 
         termo = termo == null ? "" : termo.trim();
 
@@ -151,7 +124,7 @@ public class PassGuardianController {
     }
 
     public Credencial buscarCredencial(int id) throws SQLException {
-        exigirLogin();
+        exigirSessao();
         return credencialDAO.buscarPorId(id, usuarioLogado.getId());
     }
 
@@ -159,7 +132,7 @@ public class PassGuardianController {
                                        String novaSenha, String observacoes)
             throws SQLException, GeneralSecurityException {
 
-        exigirLogin();
+        exigirSessao();
 
         Credencial atual = credencialDAO.buscarPorId(id, usuarioLogado.getId());
 
@@ -195,7 +168,7 @@ public class PassGuardianController {
                                                String novaSenha, String observacoes)
             throws SQLException, GeneralSecurityException {
 
-        exigirLogin();
+        exigirSessao();
 
         Credencial atual = credencialDAO.buscarPorId(id, usuarioLogado.getId());
 
@@ -222,12 +195,12 @@ public class PassGuardianController {
     }
 
     public boolean excluirCredencial(int id) throws SQLException {
-        exigirLogin();
+        exigirSessao();
         return credencialDAO.excluir(id, usuarioLogado.getId());
     }
 
     public String revelarSenha(int id) throws SQLException, GeneralSecurityException {
-        exigirLogin();
+        exigirSessao();
 
         Credencial credencial = credencialDAO.buscarPorId(id, usuarioLogado.getId());
 
@@ -242,9 +215,36 @@ public class PassGuardianController {
         );
     }
 
-    private void exigirLogin() {
+    private Usuario criarPerfilLocal(String email, String senha)
+            throws SQLException, GeneralSecurityException {
+
+        String saltAutenticacao = Criptografia.gerarSalt();
+        String saltCriptografia = Criptografia.gerarSalt();
+
+        Usuario perfil = new Usuario(
+                SessaoLocal.nome(),
+                email,
+                Criptografia.hashSenha(senha, saltAutenticacao),
+                saltAutenticacao,
+                saltCriptografia
+        );
+
+        if (!usuarioDAO.adicionar(perfil)) {
+            throw new SQLException("Não foi possível criar o perfil local.");
+        }
+
+        Usuario criado = usuarioDAO.buscarPorEmail(email);
+
+        if (criado == null) {
+            throw new SQLException("O perfil local foi criado, mas não pôde ser carregado.");
+        }
+
+        return criado;
+    }
+
+    private void exigirSessao() {
         if (usuarioLogado == null || chaveSessao == null) {
-            throw new IllegalStateException("Nenhum usuário autenticado.");
+            throw new IllegalStateException("Nenhuma sessão iniciada.");
         }
     }
 

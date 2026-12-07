@@ -74,17 +74,4 @@ public class UsuarioDAO {
         return null;
     }
 
-    public boolean emailExiste(String email) throws SQLException {
-        String sql = "SELECT 1 FROM tbUsuario WHERE email = ?";
-
-        try (Connection conn = obterConexao();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
-
-            stmt.setString(1, email);
-
-            try (ResultSet rs = stmt.executeQuery()) {
-                return rs.next();
-            }
-        }
-    }
 }

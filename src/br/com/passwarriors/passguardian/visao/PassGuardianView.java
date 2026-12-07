@@ -34,30 +34,16 @@ public class PassGuardianView {
     }
 
     public void iniciar() {
+        if (controller == null) {
+            throw new IllegalStateException("Controlador não configurado.");
+        }
+
         mostrarInicializacao();
+        System.out.println();
+        System.out.println("Perfil local: " + controller.getNomeUsuario());
 
-        int opcao;
-
-        do {
-            mostrarMenuPrincipal();
-            opcao = selecionarOpcao();
-
-            if (fimDaEntrada) {
-                mostrarEncerramento();
-                return;
-            }
-
-            switch (opcao) {
-                case 1 -> executarCadastro();
-                case 2 -> executarLogin();
-                case 3 -> {
-                    mostrarEncerramento();
-                    return;
-                }
-                default -> mostrarMensagem("Opção inválida!");
-            }
-
-        } while (true);
+        menuCredenciais();
+        mostrarEncerramento();
     }
 
     public boolean confirmarCriacaoBanco() {
@@ -78,75 +64,20 @@ public class PassGuardianView {
         System.out.println("================================");
     }
 
-    private void mostrarMenuPrincipal() {
-        System.out.println();
-        System.out.println("1 - Criar conta");
-        System.out.println("2 - Entrar");
-        System.out.println("3 - Sair");
-    }
-
-    private void executarCadastro() {
-        System.out.println();
-        System.out.println("=== CRIAR CONTA ===");
-
-        String nome = lerTexto("Nome: ");
-        String email = lerTexto("E-mail: ");
-        String senha = lerSenha("Senha mestra: ");
-        String confirmacao = lerSenha("Confirme a senha mestra: ");
-
-        if (!senha.equals(confirmacao)) {
-            mostrarMensagem("As senhas não coincidem!");
-            return;
-        }
-
-        try {
-            if (controller.cadastrarUsuario(nome, email, senha)) {
-                mostrarMensagem("Conta criada com sucesso! Agora faça login.");
-            } else {
-                mostrarMensagem("Não foi possível criar a conta.");
-            }
-        } catch (IllegalArgumentException e) {
-            mostrarMensagem(e.getMessage());
-        } catch (SQLException | GeneralSecurityException e) {
-            mostrarMensagem("Erro ao criar conta: " + e.getMessage());
-        }
-    }
-
-    private void executarLogin() {
-        System.out.println();
-        System.out.println("=== ENTRAR ===");
-
-        String email = lerTexto("E-mail: ");
-        String senha = lerSenha("Senha mestra: ");
-
-        try {
-            if (controller.login(email, senha)) {
-                mostrarMensagem("Bem-vindo(a), " + controller.getNomeUsuario() + "!");
-                menuLogado();
-                controller.logout();
-                mostrarMensagem("Sessão encerrada.");
-            } else {
-                mostrarMensagem("E-mail ou senha inválidos!");
-            }
-        } catch (SQLException | GeneralSecurityException e) {
-            mostrarMensagem("Erro ao entrar: " + e.getMessage());
-        }
-    }
-
-    private void menuLogado() {
+    private void menuCredenciais() {
         int opcao;
 
         do {
             System.out.println();
-            System.out.println("=== MENU PRINCIPAL ===");
-            System.out.println("Usuário: " + controller.getNomeUsuario());
+            System.out.println("=== CREDENCIAIS ===");
+            System.out.println("Perfil: " + controller.getNomeUsuario());
             System.out.println("1 - Adicionar credencial");
             System.out.println("2 - Listar credenciais");
             System.out.println("3 - Pesquisar credencial");
             System.out.println("4 - Alterar credencial");
             System.out.println("5 - Excluir credencial");
             System.out.println("6 - Mostrar senha");
-            System.out.println("7 - Sair da conta");
+            System.out.println("7 - Encerrar");
 
             opcao = selecionarOpcao();
 

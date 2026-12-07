@@ -3,9 +3,9 @@ package br.com.passwarriors.passguardian.modelo;
 /**
  * Usuário do PassGuardian.
  *
- * <p>O hash da senha mestra serve apenas para autenticação. A chave de
+ * <p>O hash da senha serve apenas para validar o perfil local. A chave de
  * criptografia é derivada novamente a partir da senha e do salt de
- * criptografia no momento do login.</p>
+ * criptografia ao abrir a sessão.</p>
  */
 public class Usuario {
 

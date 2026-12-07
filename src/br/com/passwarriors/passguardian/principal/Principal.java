@@ -1,5 +1,6 @@
 package br.com.passwarriors.passguardian.principal;
 
+import java.security.GeneralSecurityException;
 import java.sql.SQLException;
 import java.util.Scanner;
 
@@ -11,7 +12,10 @@ import br.com.passwarriors.passguardian.dao.UsuarioDAO;
 import br.com.passwarriors.passguardian.visao.PassGuardianView;
 
 /**
- * Ponto de entrada do PassGuardian.
+ * Ponto de entrada do PassGuardian no terminal.
+ *
+ * <p>O sistema abre diretamente no cofre usando a sessão local; não há
+ * tela de login neste módulo.</p>
  */
 public class Principal {
 
@@ -20,6 +24,7 @@ public class Principal {
         InicializadorBanco inicializador = new InicializadorBanco(conexao);
         Scanner scanner = new Scanner(System.in);
         PassGuardianView view = new PassGuardianView(scanner);
+        PassGuardianController controller = null;
 
         try {
             if (!inicializador.bancoExiste()) {
@@ -42,14 +47,20 @@ public class Principal {
 
             UsuarioDAO usuarioDAO = new UsuarioDAO(conexao);
             CredencialDAO credencialDAO = new CredencialDAO(conexao);
-            PassGuardianController controller = new PassGuardianController(usuarioDAO, credencialDAO);
+            controller = new PassGuardianController(usuarioDAO, credencialDAO);
+            controller.abrirSessaoLocal();
 
             view.setController(controller);
             view.iniciar();
 
-        } catch (SQLException e) {
+        } catch (IllegalArgumentException e) {
+            System.out.println("Não foi possível abrir o perfil local: " + e.getMessage());
+        } catch (SQLException | GeneralSecurityException e) {
             System.out.println("Erro na inicialização: " + e.getMessage());
         } finally {
+            if (controller != null) {
+                controller.encerrarSessao();
+            }
             scanner.close();
         }
     }
