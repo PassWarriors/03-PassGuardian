@@ -179,13 +179,46 @@ public class PassGuardianController {
             atual.setObservacoes(observacoes.trim());
         }
 
-        if (novaSenha != null && !novaSenha.isEmpty()) {
-            Criptografia.TextoCifrado textoCifrado = Criptografia.cifrar(novaSenha, chaveSessao);
-            atual.setSenhaCifrada(textoCifrado.texto());
-            atual.setIv(textoCifrado.iv());
-        }
+        aplicarNovaSenha(atual, novaSenha);
 
         return credencialDAO.atualizar(atual);
+    }
+
+    /**
+     * Atualiza a credencial com todos os campos editáveis.
+     *
+     * <p>Diferente de {@link #atualizarCredencial}, observações em branco
+     * limpam o campo. A senha só é alterada quando uma nova senha é
+     * informada.</p>
+     */
+    public boolean atualizarCredencialCompleta(int id, String servico, String login,
+                                               String novaSenha, String observacoes)
+            throws SQLException, GeneralSecurityException {
+
+        exigirLogin();
+
+        Credencial atual = credencialDAO.buscarPorId(id, usuarioLogado.getId());
+
+        if (atual == null) {
+            throw new IllegalArgumentException("Credencial não encontrada.");
+        }
+
+        atual.setServico(textoObrigatorio(servico, "Informe o serviço."));
+        atual.setLogin(textoObrigatorio(login, "Informe o login."));
+        atual.setObservacoes(observacoes == null ? "" : observacoes.trim());
+        aplicarNovaSenha(atual, novaSenha);
+
+        return credencialDAO.atualizar(atual);
+    }
+
+    private void aplicarNovaSenha(Credencial credencial, String novaSenha)
+            throws GeneralSecurityException {
+
+        if (novaSenha != null && !novaSenha.isEmpty()) {
+            Criptografia.TextoCifrado textoCifrado = Criptografia.cifrar(novaSenha, chaveSessao);
+            credencial.setSenhaCifrada(textoCifrado.texto());
+            credencial.setIv(textoCifrado.iv());
+        }
     }
 
     public boolean excluirCredencial(int id) throws SQLException {
