@@ -4,13 +4,14 @@ Gerenciador de senhas em **Java 21**, **MySQL 8**, JDBC puro e criptografia AES-
 
 A autenticação de usuários fica em outro repositório. Este módulo **não exibe tela de login**: ele abre diretamente no cofre usando uma sessão local configurável. A versão completa anterior (cofres, categorias, HIBP, Argon2id, KEK/DEK e 99 testes) continua no histórico do Git.
 
-**Versão atual:** 1.2.1 — 2026-12-06
+**Versão atual:** 1.3.0 — 2026-12-06
 
 ## Funcionalidades
 
 - Abrir direto no cofre, sem tela de login.
 - Usar uma sessão local configurável por variáveis de ambiente.
 - Adicionar, listar, pesquisar, alterar e excluir credenciais.
+- Reajustar o `AUTO_INCREMENT` ao excluir, reutilizando o ID da credencial removida quando ela era a de maior ID.
 - Mostrar uma senha sob demanda.
 - Copiar a senha revelada e limpar a área de transferência após 30 segundos.
 - Interface Swing com busca instantânea, atalhos e menu de contexto.
@@ -93,7 +94,7 @@ A tabela `tbUsuario` continua existindo para guardar o perfil local, os salts e 
 
 Na primeira execução, o sistema pergunta se pode criar o banco `dbPassGuardian` e as tabelas. Ele não altera nem remove bancos existentes. A pergunta aparece no console ou em uma caixa de diálogo na interface Swing.
 
-> Os IDs das credenciais são gerados pelo `AUTO_INCREMENT` do MySQL. Excluir registros não reinicia o contador; para recomeçar no ID 1, é necessário truncar a tabela `tbCredencial` com a aplicação fechada.
+> Os IDs das credenciais são gerados pelo `AUTO_INCREMENT` do MySQL. Ao excluir, o PassGuardian reajusta o contador para `MAX(id) + 1`: se a credencial de maior ID for removida, a próxima inserção reutiliza esse ID; se a tabela ficar vazia, o próximo ID volta a ser 1. O ajuste exige permissão `ALTER` sobre `tbCredencial`.
 
 ### MySQL isolado de desenvolvimento
 
@@ -233,6 +234,7 @@ No terminal, use o menu numérico para adicionar, listar, pesquisar, alterar, ex
 
 | Versão | Data | Mudança |
 |---|---|---|
+| 1.3.0 | 2026-12-06 | Reajusta o `AUTO_INCREMENT` ao excluir credenciais, permitindo reutilizar o ID da última credencial removida e voltar ao ID 1 quando a tabela fica vazia. |
 | 1.2.1 | 2026-12-06 | Atualiza a credencial demo para `RogerAulaDePOO`, com login `roger` e a senha `GitInitGitCommitGitPush`. |
 | 1.2.0 | 2026-12-06 | Remove a tela de login e abre direto no cofre com sessão local configurável; exclui a pasta de testes vazia. |
 | 1.1.0 | 2026-12-06 | Interface Swing completa com login, cadastro, CRUD, busca, revelação e cópia de senhas, preservando o modo terminal. |

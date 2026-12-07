@@ -162,7 +162,39 @@ public class CredencialDAO {
             stmt.setInt(1, id);
             stmt.setInt(2, usuarioId);
 
-            return stmt.executeUpdate() > 0;
+            boolean excluiu = stmt.executeUpdate() > 0;
+
+            if (excluiu) {
+                reajustarAutoIncremento(conn);
+            }
+
+            return excluiu;
+        }
+    }
+
+    /**
+     * Recalcula o próximo ID depois de uma exclusão.
+     *
+     * <p>O MySQL não diminui o {@code AUTO_INCREMENT} sozinho quando o
+     * último registro é removido. O contador é ajustado para
+     * {@code MAX(id) + 1}: assim, ao excluir a credencial de maior ID, a
+     * próxima inserção reutiliza esse ID, e uma tabela vazia volta ao ID 1.</p>
+     */
+    private void reajustarAutoIncremento(Connection conn) throws SQLException {
+        int proximoId;
+
+        try (PreparedStatement stmt = conn.prepareStatement(
+                "SELECT COALESCE(MAX(id), 0) + 1 FROM tbCredencial");
+             ResultSet rs = stmt.executeQuery()) {
+
+            rs.next();
+            proximoId = rs.getInt(1);
+        }
+
+        try (PreparedStatement stmt = conn.prepareStatement(
+                "ALTER TABLE tbCredencial AUTO_INCREMENT = " + proximoId)) {
+
+            stmt.executeUpdate();
         }
     }
 
