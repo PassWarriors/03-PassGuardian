@@ -7,10 +7,8 @@ import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 
 import br.com.passwarriors.passguardian.conexao.Conexao;
-import br.com.passwarriors.passguardian.conexao.InicializadorBanco;
 import br.com.passwarriors.passguardian.controle.PassGuardianController;
-import br.com.passwarriors.passguardian.dao.CredencialDAO;
-import br.com.passwarriors.passguardian.dao.UsuarioDAO;
+import br.com.passwarriors.passguardian.persistencia.InicializacaoPersistencia;
 import br.com.passwarriors.passguardian.visao.swing.EstiloSwing;
 import br.com.passwarriors.passguardian.visao.swing.JanelaPrincipal;
 
@@ -20,6 +18,10 @@ import br.com.passwarriors.passguardian.visao.swing.JanelaPrincipal;
  * <p>O sistema abre diretamente no cofre; não há tela de login. O perfil
  * local é configurado por variáveis de ambiente e pode ser integrado ao
  * sistema de autenticação externo.</p>
+ *
+ * <p>Na inicialização, o programa verifica o MySQL. Se o servidor não
+ * estiver disponível, for incompatível ou o usuário recusar a criação das
+ * tabelas, os dados passam a ser guardados em {@code Senhas.txt}.</p>
  */
 public final class PrincipalSwing {
 
@@ -34,28 +36,28 @@ public final class PrincipalSwing {
     private static void iniciar() {
         try {
             Conexao conexao = new Conexao();
-            InicializadorBanco inicializador = new InicializadorBanco(conexao);
 
-            if (!garantirBanco(inicializador)) {
-                System.exit(0);
-                return;
-            }
+            InicializacaoPersistencia.Resultado armazenamento =
+                    InicializacaoPersistencia.preparar(
+                            conexao,
+                            mensagem -> EstiloSwing.confirmar(
+                                    null, mensagem, "Configuração do MySQL")
+                    );
 
-            if (!garantirTabelas(inicializador)) {
-                System.exit(0);
-                return;
+            if (armazenamento.aviso() != null) {
+                EstiloSwing.info(null, armazenamento.aviso());
             }
 
             PassGuardianController controller = new PassGuardianController(
-                    new UsuarioDAO(conexao),
-                    new CredencialDAO(conexao)
+                    armazenamento.usuarios(),
+                    armazenamento.senhas()
             );
             controller.abrirSessaoLocal();
 
             JanelaPrincipal janela = new JanelaPrincipal(controller);
             janela.setVisible(true);
         } catch (SQLException e) {
-            mostrarErroConexao(e);
+            mostrarErroArmazenamento(e);
             System.exit(1);
         } catch (GeneralSecurityException e) {
             JOptionPane.showMessageDialog(
@@ -80,59 +82,13 @@ public final class PrincipalSwing {
         }
     }
 
-    private static void mostrarErroConexao(SQLException e) {
+    private static void mostrarErroArmazenamento(SQLException e) {
         JOptionPane.showMessageDialog(
                 null,
-                "Não foi possível conectar ao MySQL em 127.0.0.1:3307.\n\n"
-                + "Inicie o banco isolado com:\n"
-                + "./scripts/mysql-isolado.sh start\n\n"
+                "Não foi possível preparar o armazenamento local.\n\n"
                 + "Detalhe: " + e.getMessage(),
                 "PassGuardian",
                 JOptionPane.ERROR_MESSAGE
         );
-    }
-
-    private static boolean garantirBanco(InicializadorBanco inicializador)
-            throws SQLException {
-
-        if (inicializador.bancoExiste()) {
-            return true;
-        }
-
-        boolean criar = EstiloSwing.confirmar(
-                null,
-                "O banco de dados dbPassGuardian não existe.\n"
-                + "Deseja criá-lo agora?",
-                "Primeira execução"
-        );
-
-        if (!criar) {
-            EstiloSwing.info(null, "Inicialização cancelada.");
-            return false;
-        }
-
-        return inicializador.prepararBanco(true);
-    }
-
-    private static boolean garantirTabelas(InicializadorBanco inicializador)
-            throws SQLException {
-
-        if (inicializador.tabelasExistem()) {
-            return true;
-        }
-
-        boolean criar = EstiloSwing.confirmar(
-                null,
-                "As tabelas tbUsuario e tbCredencial não existem.\n"
-                + "Deseja criá-las agora?",
-                "Primeira execução"
-        );
-
-        if (!criar) {
-            EstiloSwing.info(null, "Inicialização cancelada.");
-            return false;
-        }
-
-        return inicializador.prepararTabelas(true);
     }
 }

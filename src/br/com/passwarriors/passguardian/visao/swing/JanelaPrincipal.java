@@ -11,14 +11,14 @@ import br.com.passwarriors.passguardian.controle.PassGuardianController;
 /**
  * Janela principal do PassGuardian.
  *
- * <p>Abre diretamente na tela de credenciais. A autenticação pertence ao
+ * <p>Abre diretamente na tela de senhas. A autenticação pertence ao
  * sistema externo; esta janela mantém apenas a sessão local do cofre.</p>
  */
 @SuppressWarnings({"serial", "this-escape"})
 public class JanelaPrincipal extends JFrame {
 
     private final PassGuardianController controller;
-    private final PainelCredenciais painelCredenciais;
+    private final PainelSenhas painelSenhas;
 
     private boolean encerrando;
 
@@ -32,10 +32,10 @@ public class JanelaPrincipal extends JFrame {
         setSize(1040, 700);
         setLocationRelativeTo(null);
 
-        painelCredenciais = new PainelCredenciais(controller, this::fecharAplicacao);
-        painelCredenciais.definirUsuario(controller.getNomeUsuario());
-        painelCredenciais.carregarDados();
-        setContentPane(painelCredenciais);
+        painelSenhas = new PainelSenhas(controller, this::fecharAplicacao);
+        painelSenhas.definirUsuario(controller.getNomeUsuario());
+        painelSenhas.carregarDados();
+        setContentPane(painelSenhas);
 
         addWindowListener(new WindowAdapter() {
             @Override
@@ -59,7 +59,7 @@ public class JanelaPrincipal extends JFrame {
 
         encerrando = true;
         controller.encerrarSessao();
-        painelCredenciais.limpar();
+        painelSenhas.limpar();
         dispose();
         System.exit(0);
     }

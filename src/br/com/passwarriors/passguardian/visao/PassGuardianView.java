@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Scanner;
 
 import br.com.passwarriors.passguardian.controle.PassGuardianController;
-import br.com.passwarriors.passguardian.modelo.Credencial;
+import br.com.passwarriors.passguardian.modelo.Senha;
 
 /**
  * Interface de terminal do PassGuardian.
@@ -42,20 +42,17 @@ public class PassGuardianView {
         System.out.println();
         System.out.println("Perfil local: " + controller.getNomeUsuario());
 
-        menuCredenciais();
+        menuSenhas();
         mostrarEncerramento();
     }
 
-    public boolean confirmarCriacaoBanco() {
+    /**
+     * Mostra o diagnóstico do MySQL e pergunta se pode criar o que falta.
+     */
+    public boolean confirmarCriacaoArmazenamento(String mensagem) {
         System.out.println();
-        System.out.println("O banco de dados do PassGuardian não existe.");
-        return confirmar("Deseja criá-lo agora? (s/n): ");
-    }
-
-    public boolean confirmarCriacaoTabelas() {
-        System.out.println();
-        System.out.println("As tabelas do PassGuardian não existem.");
-        return confirmar("Deseja criá-las agora? (s/n): ");
+        System.out.println(mensagem);
+        return confirmar("Deseja criar ou ajustar agora? (s/n): ");
     }
 
     private void mostrarInicializacao() {
@@ -64,18 +61,18 @@ public class PassGuardianView {
         System.out.println("================================");
     }
 
-    private void menuCredenciais() {
+    private void menuSenhas() {
         int opcao;
 
         do {
             System.out.println();
-            System.out.println("=== CREDENCIAIS ===");
+            System.out.println("=== SENHAS ===");
             System.out.println("Perfil: " + controller.getNomeUsuario());
-            System.out.println("1 - Adicionar credencial");
-            System.out.println("2 - Listar credenciais");
-            System.out.println("3 - Pesquisar credencial");
-            System.out.println("4 - Alterar credencial");
-            System.out.println("5 - Excluir credencial");
+            System.out.println("1 - Adicionar senha");
+            System.out.println("2 - Listar senhas");
+            System.out.println("3 - Pesquisar senha");
+            System.out.println("4 - Alterar senha");
+            System.out.println("5 - Excluir senha");
             System.out.println("6 - Mostrar senha");
             System.out.println("7 - Encerrar");
 
@@ -86,7 +83,7 @@ public class PassGuardianView {
             }
 
             switch (opcao) {
-                case 1 -> executarAdicionarCredencial();
+                case 1 -> executarAdicionarSenha();
                 case 2 -> executarListagem();
                 case 3 -> executarPesquisa();
                 case 4 -> executarAtualizacao();
@@ -101,9 +98,9 @@ public class PassGuardianView {
         } while (true);
     }
 
-    private void executarAdicionarCredencial() {
+    private void executarAdicionarSenha() {
         System.out.println();
-        System.out.println("=== NOVA CREDENCIAL ===");
+        System.out.println("=== NOVA SENHA ===");
 
         String servico = lerTexto("Serviço: ");
         String login = lerTexto("Login/E-mail: ");
@@ -111,59 +108,59 @@ public class PassGuardianView {
         String observacoes = lerTexto("Observações (opcional): ");
 
         try {
-            if (controller.adicionarCredencial(servico, login, senha, observacoes)) {
-                mostrarMensagem("Credencial adicionada com sucesso!");
+            if (controller.adicionarSenha(servico, login, senha, observacoes)) {
+                mostrarMensagem("Senha adicionada com sucesso!");
             } else {
-                mostrarMensagem("Não foi possível adicionar a credencial.");
+                mostrarMensagem("Não foi possível adicionar a senha.");
             }
         } catch (IllegalArgumentException e) {
             mostrarMensagem(e.getMessage());
         } catch (SQLException | GeneralSecurityException e) {
-            mostrarMensagem("Erro ao adicionar credencial: " + e.getMessage());
+            mostrarMensagem("Erro ao adicionar senha: " + e.getMessage());
         }
     }
 
     private void executarListagem() {
         try {
-            mostrarCredenciais(controller.listarCredenciais());
+            mostrarSenhas(controller.listarSenhas());
         } catch (SQLException e) {
-            mostrarMensagem("Erro ao listar credenciais: " + e.getMessage());
+            mostrarMensagem("Erro ao listar senhas: " + e.getMessage());
         }
     }
 
     private void executarPesquisa() {
         System.out.println();
-        System.out.println("=== PESQUISAR CREDENCIAL ===");
+        System.out.println("=== PESQUISAR SENHA ===");
 
         String termo = lerTexto("Serviço (ou parte do nome): ");
 
         try {
-            mostrarCredenciais(controller.pesquisarCredenciais(termo));
+            mostrarSenhas(controller.pesquisarSenhas(termo));
         } catch (SQLException e) {
-            mostrarMensagem("Erro ao pesquisar credenciais: " + e.getMessage());
+            mostrarMensagem("Erro ao pesquisar senhas: " + e.getMessage());
         }
     }
 
     private void executarAtualizacao() {
         System.out.println();
-        System.out.println("=== ALTERAR CREDENCIAL ===");
+        System.out.println("=== ALTERAR SENHA ===");
 
-        int id = lerId("ID da credencial: ");
+        int id = lerId("ID da senha: ");
 
         if (fimDaEntrada) {
             return;
         }
 
         try {
-            Credencial credencial = controller.buscarCredencial(id);
+            Senha senhaAtual = controller.buscarSenha(id);
 
-            if (credencial == null) {
-                mostrarMensagem("Credencial não encontrada!");
+            if (senhaAtual == null) {
+                mostrarMensagem("Senha não encontrada!");
                 return;
             }
 
-            System.out.println("Serviço atual: " + credencial.getServico());
-            System.out.println("Login atual: " + credencial.getLogin());
+            System.out.println("Serviço atual: " + senhaAtual.getServico());
+            System.out.println("Login atual: " + senhaAtual.getLogin());
             System.out.println("Deixe em branco para manter o valor atual.");
 
             String servico = lerTexto("Novo serviço: ");
@@ -171,51 +168,51 @@ public class PassGuardianView {
             String senha = lerSenha("Nova senha: ");
             String observacoes = lerTexto("Novas observações: ");
 
-            if (controller.atualizarCredencial(id, servico, login, senha, observacoes)) {
-                mostrarMensagem("Credencial alterada com sucesso!");
+            if (controller.atualizarSenha(id, servico, login, senha, observacoes)) {
+                mostrarMensagem("Senha alterada com sucesso!");
             } else {
-                mostrarMensagem("Não foi possível alterar a credencial.");
+                mostrarMensagem("Não foi possível alterar a senha.");
             }
         } catch (IllegalArgumentException e) {
             mostrarMensagem(e.getMessage());
         } catch (SQLException | GeneralSecurityException e) {
-            mostrarMensagem("Erro ao alterar credencial: " + e.getMessage());
+            mostrarMensagem("Erro ao alterar senha: " + e.getMessage());
         }
     }
 
     private void executarExclusao() {
         System.out.println();
-        System.out.println("=== EXCLUIR CREDENCIAL ===");
+        System.out.println("=== EXCLUIR SENHA ===");
 
-        int id = lerId("ID da credencial: ");
+        int id = lerId("ID da senha: ");
 
         if (fimDaEntrada) {
             return;
         }
 
         try {
-            Credencial credencial = controller.buscarCredencial(id);
+            Senha senha = controller.buscarSenha(id);
 
-            if (credencial == null) {
-                mostrarMensagem("Credencial não encontrada!");
+            if (senha == null) {
+                mostrarMensagem("Senha não encontrada!");
                 return;
             }
 
-            System.out.println("Serviço: " + credencial.getServico());
-            System.out.println("Login: " + credencial.getLogin());
+            System.out.println("Serviço: " + senha.getServico());
+            System.out.println("Login: " + senha.getLogin());
 
             if (!confirmar("Confirma a exclusão? (s/n): ")) {
                 mostrarMensagem("Exclusão cancelada.");
                 return;
             }
 
-            if (controller.excluirCredencial(id)) {
-                mostrarMensagem("Credencial excluída com sucesso!");
+            if (controller.excluirSenha(id)) {
+                mostrarMensagem("Senha excluída com sucesso!");
             } else {
-                mostrarMensagem("Não foi possível excluir a credencial.");
+                mostrarMensagem("Não foi possível excluir a senha.");
             }
         } catch (SQLException e) {
-            mostrarMensagem("Erro ao excluir credencial: " + e.getMessage());
+            mostrarMensagem("Erro ao excluir senha: " + e.getMessage());
         }
     }
 
@@ -223,7 +220,7 @@ public class PassGuardianView {
         System.out.println();
         System.out.println("=== MOSTRAR SENHA ===");
 
-        int id = lerId("ID da credencial: ");
+        int id = lerId("ID da senha: ");
 
         if (fimDaEntrada) {
             return;
@@ -240,23 +237,23 @@ public class PassGuardianView {
         }
     }
 
-    private void mostrarCredenciais(List<Credencial> credenciais) {
-        if (credenciais.isEmpty()) {
-            mostrarMensagem("Nenhuma credencial cadastrada!");
+    private void mostrarSenhas(List<Senha> senhas) {
+        if (senhas.isEmpty()) {
+            mostrarMensagem("Nenhuma senha cadastrada!");
             return;
         }
 
         System.out.println();
-        System.out.println("=== CREDENCIAIS ===");
+        System.out.println("=== SENHAS ===");
 
-        for (Credencial credencial : credenciais) {
-            System.out.println("ID: " + credencial.getId());
-            System.out.println("Serviço: " + credencial.getServico());
-            System.out.println("Login: " + credencial.getLogin());
+        for (Senha senha : senhas) {
+            System.out.println("ID: " + senha.getId());
+            System.out.println("Serviço: " + senha.getServico());
+            System.out.println("Login: " + senha.getLogin());
             System.out.println("Senha: ********");
 
-            if (credencial.getObservacoes() != null && !credencial.getObservacoes().isBlank()) {
-                System.out.println("Observações: " + credencial.getObservacoes());
+            if (senha.getObservacoes() != null && !senha.getObservacoes().isBlank()) {
+                System.out.println("Observações: " + senha.getObservacoes());
             }
 
             System.out.println("---------------------------------");

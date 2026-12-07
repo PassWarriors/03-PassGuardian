@@ -34,6 +34,10 @@ public class Conexao {
         return DriverManager.getConnection(URL_BANCO, USUARIO, SENHA);
     }
 
+    public String getEndereco() {
+        return HOST + ":" + PORTA;
+    }
+
     public boolean testarConexao() {
         try (Connection conexao = getConexaoServidor()) {
             boolean valida = conexao.isValid(2);

@@ -52,13 +52,13 @@ import javax.swing.table.AbstractTableModel;
 import javax.swing.table.TableRowSorter;
 
 import br.com.passwarriors.passguardian.controle.PassGuardianController;
-import br.com.passwarriors.passguardian.modelo.Credencial;
+import br.com.passwarriors.passguardian.modelo.Senha;
 
 /**
- * Tela principal de gerenciamento de credenciais.
+ * Tela principal de gerenciamento de senhas.
  */
 @SuppressWarnings({"serial", "this-escape"})
-public class PainelCredenciais extends JPanel {
+public class PainelSenhas extends JPanel {
 
     private final PassGuardianController controller;
     private final Runnable aoFechar;
@@ -82,14 +82,14 @@ public class PainelCredenciais extends JPanel {
     private final CardLayout cartoesConteudo = new CardLayout();
     private final JPanel areaConteudo = new JPanel(cartoesConteudo);
     private final JLabel vazioTitulo = EstiloSwing.titulo(
-            "Nenhuma credencial ainda", 18, EstiloSwing.TEXTO);
+            "Nenhuma senha ainda", 18, EstiloSwing.TEXTO);
     private final JLabel vazioTexto = new JLabel(
             "Adicione sua primeira senha para começar.");
-    private final JButton vazioBotao = EstiloSwing.primario("Adicionar credencial");
+    private final JButton vazioBotao = EstiloSwing.primario("Adicionar senha");
 
     private boolean modoLimparBusca;
 
-    public PainelCredenciais(PassGuardianController controller, Runnable aoFechar) {
+    public PainelSenhas(PassGuardianController controller, Runnable aoFechar) {
         this.controller = controller;
         this.aoFechar = aoFechar;
 
@@ -117,7 +117,7 @@ public class PainelCredenciais extends JPanel {
         titulos.setOpaque(false);
         titulos.setLayout(new BoxLayout(titulos, BoxLayout.Y_AXIS));
 
-        JLabel titulo = EstiloSwing.titulo("Minhas credenciais", 24,
+        JLabel titulo = EstiloSwing.titulo("Minhas senhas", 24,
                 EstiloSwing.PRIMARIA);
         titulo.setAlignmentX(Component.LEFT_ALIGNMENT);
 
@@ -179,10 +179,10 @@ public class PainelCredenciais extends JPanel {
         busca.setPreferredSize(new Dimension(360, 40));
         busca.setToolTipText("Filtre por serviço, login ou observação (Ctrl+F)");
 
-        adicionar.setToolTipText("Adicionar credencial (Ctrl+N)");
-        editar.setToolTipText("Editar a credencial selecionada (F2)");
-        excluir.setToolTipText("Excluir a credencial selecionada (Delete)");
-        mostrar.setToolTipText("Mostrar a senha da credencial selecionada (Enter)");
+        adicionar.setToolTipText("Adicionar senha (Ctrl+N)");
+        editar.setToolTipText("Editar a senha selecionada (F2)");
+        excluir.setToolTipText("Excluir a senha selecionada (Delete)");
+        mostrar.setToolTipText("Mostrar a senha selecionada (Enter)");
 
         JPanel acoes = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         acoes.setOpaque(false);
@@ -352,14 +352,14 @@ public class PainelCredenciais extends JPanel {
     }
 
     /**
-     * Recarrega a lista de credenciais do usuário autenticado.
+     * Recarrega a lista de senhas do usuário autenticado.
      */
     public void carregarDados() {
         try {
-            modelo.setCredenciais(controller.listarCredenciais());
+            modelo.setSenhas(controller.listarSenhas());
             atualizarTudo();
         } catch (SQLException e) {
-            EstiloSwing.erro(this, "Erro ao carregar credenciais: " + e.getMessage());
+            EstiloSwing.erro(this, "Erro ao carregar senhas: " + e.getMessage());
         }
     }
 
@@ -367,7 +367,7 @@ public class PainelCredenciais extends JPanel {
      * Limpa os dados exibidos ao encerrar a sessão.
      */
     public void limpar() {
-        modelo.setCredenciais(List.of());
+        modelo.setSenhas(List.of());
         busca.setText("");
         saudacao.setText("Olá");
         avatar.setNome("");
@@ -384,35 +384,35 @@ public class PainelCredenciais extends JPanel {
     }
 
     private void adicionar() {
-        DialogoCredencial dialogo = new DialogoCredencial(
+        DialogoSenha dialogo = new DialogoSenha(
                 SwingUtilities.getWindowAncestor(this), controller, null);
 
         if (dialogo.mostrar()) {
             carregarDados();
             selecionarPorServicoLogin(dialogo.getServicoSalvo(), dialogo.getLoginSalvo());
-            status.setText("Credencial adicionada com sucesso.");
+            status.setText("Senha adicionada com sucesso.");
         }
     }
 
     private void editar() {
-        Credencial selecionada = selecionadaOuAviso();
+        Senha selecionada = selecionadaOuAviso();
 
         if (selecionada == null) {
             return;
         }
 
-        DialogoCredencial dialogo = new DialogoCredencial(
+        DialogoSenha dialogo = new DialogoSenha(
                 SwingUtilities.getWindowAncestor(this), controller, selecionada);
 
         if (dialogo.mostrar()) {
             carregarDados();
             selecionarPorId(selecionada.getId());
-            status.setText("Credencial atualizada com sucesso.");
+            status.setText("Senha atualizada com sucesso.");
         }
     }
 
     private void excluir() {
-        Credencial selecionada = selecionadaOuAviso();
+        Senha selecionada = selecionadaOuAviso();
 
         if (selecionada == null) {
             return;
@@ -420,9 +420,9 @@ public class PainelCredenciais extends JPanel {
 
         boolean confirmado = EstiloSwing.confirmar(
                 this,
-                "Excluir a credencial \"" + selecionada.getServico() + "\"?\n"
+                "Excluir a senha \"" + selecionada.getServico() + "\"?\n"
                 + "Esta ação não pode ser desfeita.",
-                "Excluir credencial"
+                "Excluir senha"
         );
 
         if (!confirmado) {
@@ -430,19 +430,19 @@ public class PainelCredenciais extends JPanel {
         }
 
         try {
-            if (controller.excluirCredencial(selecionada.getId())) {
+            if (controller.excluirSenha(selecionada.getId())) {
                 carregarDados();
-                status.setText("Credencial excluída com sucesso.");
+                status.setText("Senha excluída com sucesso.");
             } else {
-                EstiloSwing.erro(this, "Não foi possível excluir a credencial.");
+                EstiloSwing.erro(this, "Não foi possível excluir a senha.");
             }
         } catch (SQLException e) {
-            EstiloSwing.erro(this, "Erro ao excluir credencial: " + e.getMessage());
+            EstiloSwing.erro(this, "Erro ao excluir senha: " + e.getMessage());
         }
     }
 
     private void mostrarSenha() {
-        Credencial selecionada = selecionadaOuAviso();
+        Senha selecionada = selecionadaOuAviso();
 
         if (selecionada == null) {
             return;
@@ -450,7 +450,8 @@ public class PainelCredenciais extends JPanel {
 
         try {
             String senha = controller.revelarSenha(selecionada.getId());
-            new DialogoSenha(SwingUtilities.getWindowAncestor(this), selecionada, senha)
+            new DialogoMostrarSenha(
+                    SwingUtilities.getWindowAncestor(this), selecionada, senha)
                     .setVisible(true);
         } catch (IllegalArgumentException e) {
             EstiloSwing.info(this, e.getMessage());
@@ -459,32 +460,32 @@ public class PainelCredenciais extends JPanel {
         }
     }
 
-    private Credencial getSelecionada() {
+    private Senha getSelecionada() {
         int linha = tabela.getSelectedRow();
 
         if (linha < 0) {
             return null;
         }
 
-        return modelo.getCredencial(tabela.convertRowIndexToModel(linha));
+        return modelo.getSenha(tabela.convertRowIndexToModel(linha));
     }
 
-    private Credencial selecionadaOuAviso() {
-        Credencial credencial = getSelecionada();
+    private Senha selecionadaOuAviso() {
+        Senha senha = getSelecionada();
 
-        if (credencial == null) {
-            EstiloSwing.info(this, "Selecione uma credencial na tabela.");
+        if (senha == null) {
+            EstiloSwing.info(this, "Selecione uma senha na tabela.");
         }
 
-        return credencial;
+        return senha;
     }
 
     private void selecionarPorId(int id) {
         for (int linha = 0; linha < tabela.getRowCount(); linha++) {
-            Credencial credencial = modelo.getCredencial(
+            Senha senha = modelo.getSenha(
                     tabela.convertRowIndexToModel(linha));
 
-            if (credencial.getId() == id) {
+            if (senha.getId() == id) {
                 tabela.setRowSelectionInterval(linha, linha);
                 tabela.scrollRectToVisible(tabela.getCellRect(linha, 0, true));
                 return;
@@ -498,11 +499,11 @@ public class PainelCredenciais extends JPanel {
         }
 
         for (int linha = 0; linha < tabela.getRowCount(); linha++) {
-            Credencial credencial = modelo.getCredencial(
+            Senha senha = modelo.getSenha(
                     tabela.convertRowIndexToModel(linha));
 
-            if (credencial.getServico().equalsIgnoreCase(servico)
-                    && (login == null || credencial.getLogin().equalsIgnoreCase(login))) {
+            if (senha.getServico().equalsIgnoreCase(servico)
+                    && (login == null || senha.getLogin().equalsIgnoreCase(login))) {
                 tabela.setRowSelectionInterval(linha, linha);
                 tabela.scrollRectToVisible(tabela.getCellRect(linha, 0, true));
                 return;
@@ -519,7 +520,7 @@ public class PainelCredenciais extends JPanel {
     }
 
     private void atualizarSelecao() {
-        Credencial selecionada = getSelecionada();
+        Senha selecionada = getSelecionada();
         boolean temSelecao = selecionada != null;
 
         editar.setEnabled(temSelecao);
@@ -530,9 +531,9 @@ public class PainelCredenciais extends JPanel {
             status.setText("Selecionada: " + selecionada.getServico()
                     + " — " + selecionada.getLogin());
         } else if (modelo.getRowCount() == 0) {
-            status.setText("Nenhuma credencial cadastrada.");
+            status.setText("Nenhuma senha cadastrada.");
         } else {
-            status.setText("Selecione uma credencial para editar, excluir ou mostrar a senha.");
+            status.setText("Selecione uma senha para editar, excluir ou mostrar a senha.");
         }
     }
 
@@ -541,12 +542,12 @@ public class PainelCredenciais extends JPanel {
         int visiveis = tabela.getRowCount();
 
         if (total == 0) {
-            contador.setText("Nenhuma credencial");
+            contador.setText("Nenhuma senha");
         } else if (visiveis == total) {
-            contador.setText(total + (total == 1 ? " credencial" : " credenciais"));
+            contador.setText(total + (total == 1 ? " senha" : " senhas"));
         } else {
             contador.setText(visiveis + " de " + total
-                    + (total == 1 ? " credencial" : " credenciais"));
+                    + (total == 1 ? " senha" : " senhas"));
         }
     }
 
@@ -561,9 +562,9 @@ public class PainelCredenciais extends JPanel {
 
         if (modelo.getRowCount() == 0) {
             modoLimparBusca = false;
-            vazioTitulo.setText("Nenhuma credencial ainda");
+            vazioTitulo.setText("Nenhuma senha ainda");
             vazioTexto.setText("Adicione sua primeira senha para começar.");
-            vazioBotao.setText("Adicionar credencial");
+            vazioBotao.setText("Adicionar senha");
         } else {
             modoLimparBusca = true;
             vazioTitulo.setText("Nenhum resultado");
@@ -688,17 +689,17 @@ public class PainelCredenciais extends JPanel {
 
         private static final String[] COLUNAS = {"ID", "Serviço", "Login", "Observações"};
 
-        private final List<Credencial> dados = new ArrayList<>();
+        private final List<Senha> dados = new ArrayList<>();
 
-        private void setCredenciais(List<Credencial> credenciais) {
+        private void setSenhas(List<Senha> senhas) {
             dados.clear();
-            if (credenciais != null) {
-                dados.addAll(credenciais);
+            if (senhas != null) {
+                dados.addAll(senhas);
             }
             fireTableDataChanged();
         }
 
-        private Credencial getCredencial(int linha) {
+        private Senha getSenha(int linha) {
             return dados.get(linha);
         }
 
@@ -724,12 +725,12 @@ public class PainelCredenciais extends JPanel {
 
         @Override
         public Object getValueAt(int linha, int coluna) {
-            Credencial credencial = dados.get(linha);
+            Senha senha = dados.get(linha);
             return switch (coluna) {
-                case 0 -> credencial.getId();
-                case 1 -> credencial.getServico();
-                case 2 -> credencial.getLogin();
-                case 3 -> credencial.getObservacoes();
+                case 0 -> senha.getId();
+                case 1 -> senha.getServico();
+                case 2 -> senha.getLogin();
+                case 3 -> senha.getObservacoes();
                 default -> "";
             };
         }

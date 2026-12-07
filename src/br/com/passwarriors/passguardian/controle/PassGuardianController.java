@@ -7,14 +7,14 @@ import java.util.Locale;
 
 import javax.crypto.SecretKey;
 
-import br.com.passwarriors.passguardian.dao.CredencialDAO;
-import br.com.passwarriors.passguardian.dao.UsuarioDAO;
-import br.com.passwarriors.passguardian.modelo.Credencial;
+import br.com.passwarriors.passguardian.dao.SenhaRepositorio;
+import br.com.passwarriors.passguardian.dao.UsuarioRepositorio;
+import br.com.passwarriors.passguardian.modelo.Senha;
 import br.com.passwarriors.passguardian.modelo.Usuario;
 import br.com.passwarriors.passguardian.seguranca.Criptografia;
 
 /**
- * Regras de negócio do PassGuardian: sessão local e CRUD de credenciais.
+ * Regras de negócio do PassGuardian: sessão local e CRUD de senhas.
  *
  * <p>A chave AES existe apenas em memória durante a sessão. Ao encerrar,
  * a referência é descartada. O login é responsabilidade de outro sistema;
@@ -22,15 +22,16 @@ import br.com.passwarriors.passguardian.seguranca.Criptografia;
  */
 public class PassGuardianController {
 
-    private final UsuarioDAO usuarioDAO;
-    private final CredencialDAO credencialDAO;
+    private final UsuarioRepositorio usuarioRepositorio;
+    private final SenhaRepositorio senhaRepositorio;
 
     private Usuario usuarioLogado;
     private SecretKey chaveSessao;
 
-    public PassGuardianController(UsuarioDAO usuarioDAO, CredencialDAO credencialDAO) {
-        this.usuarioDAO = usuarioDAO;
-        this.credencialDAO = credencialDAO;
+    public PassGuardianController(UsuarioRepositorio usuarioRepositorio,
+                                  SenhaRepositorio senhaRepositorio) {
+        this.usuarioRepositorio = usuarioRepositorio;
+        this.senhaRepositorio = senhaRepositorio;
     }
 
     /**
@@ -50,7 +51,7 @@ public class PassGuardianController {
                     "Configure PASSGUARDIAN_EMAIL e PASSGUARDIAN_SENHA para abrir o perfil local.");
         }
 
-        Usuario usuario = usuarioDAO.buscarPorEmail(email);
+        Usuario usuario = usuarioRepositorio.buscarPorEmail(email);
 
         if (usuario == null) {
             usuario = criarPerfilLocal(email, senha);
@@ -79,8 +80,8 @@ public class PassGuardianController {
         return usuarioLogado == null ? "" : usuarioLogado.getNome();
     }
 
-    public boolean adicionarCredencial(String servico, String login, String senha,
-                                       String observacoes)
+    public boolean adicionarSenha(String servico, String login, String senha,
+                                  String observacoes)
             throws SQLException, GeneralSecurityException {
 
         exigirSessao();
@@ -94,7 +95,7 @@ public class PassGuardianController {
 
         Criptografia.TextoCifrado textoCifrado = Criptografia.cifrar(senha, chaveSessao);
 
-        Credencial credencial = new Credencial(
+        Senha registro = new Senha(
                 usuarioLogado.getId(),
                 servico,
                 login,
@@ -103,41 +104,41 @@ public class PassGuardianController {
                 observacoes == null ? "" : observacoes.trim()
         );
 
-        return credencialDAO.adicionar(credencial);
+        return senhaRepositorio.adicionar(registro);
     }
 
-    public List<Credencial> listarCredenciais() throws SQLException {
+    public List<Senha> listarSenhas() throws SQLException {
         exigirSessao();
-        return credencialDAO.listarPorUsuario(usuarioLogado.getId());
+        return senhaRepositorio.listarPorUsuario(usuarioLogado.getId());
     }
 
-    public List<Credencial> pesquisarCredenciais(String termo) throws SQLException {
+    public List<Senha> pesquisarSenhas(String termo) throws SQLException {
         exigirSessao();
 
         termo = termo == null ? "" : termo.trim();
 
         if (termo.isEmpty()) {
-            return credencialDAO.listarPorUsuario(usuarioLogado.getId());
+            return senhaRepositorio.listarPorUsuario(usuarioLogado.getId());
         }
 
-        return credencialDAO.buscarPorServico(usuarioLogado.getId(), termo);
+        return senhaRepositorio.buscarPorServico(usuarioLogado.getId(), termo);
     }
 
-    public Credencial buscarCredencial(int id) throws SQLException {
+    public Senha buscarSenha(int id) throws SQLException {
         exigirSessao();
-        return credencialDAO.buscarPorId(id, usuarioLogado.getId());
+        return senhaRepositorio.buscarPorId(id, usuarioLogado.getId());
     }
 
-    public boolean atualizarCredencial(int id, String servico, String login,
-                                       String novaSenha, String observacoes)
+    public boolean atualizarSenha(int id, String servico, String login,
+                                  String novaSenha, String observacoes)
             throws SQLException, GeneralSecurityException {
 
         exigirSessao();
 
-        Credencial atual = credencialDAO.buscarPorId(id, usuarioLogado.getId());
+        Senha atual = senhaRepositorio.buscarPorId(id, usuarioLogado.getId());
 
         if (atual == null) {
-            throw new IllegalArgumentException("Credencial não encontrada.");
+            throw new IllegalArgumentException("Senha não encontrada.");
         }
 
         if (servico != null && !servico.isBlank()) {
@@ -154,26 +155,26 @@ public class PassGuardianController {
 
         aplicarNovaSenha(atual, novaSenha);
 
-        return credencialDAO.atualizar(atual);
+        return senhaRepositorio.atualizar(atual);
     }
 
     /**
-     * Atualiza a credencial com todos os campos editáveis.
+     * Atualiza a senha com todos os campos editáveis.
      *
-     * <p>Diferente de {@link #atualizarCredencial}, observações em branco
+     * <p>Diferente de {@link #atualizarSenha}, observações em branco
      * limpam o campo. A senha só é alterada quando uma nova senha é
      * informada.</p>
      */
-    public boolean atualizarCredencialCompleta(int id, String servico, String login,
-                                               String novaSenha, String observacoes)
+    public boolean atualizarSenhaCompleta(int id, String servico, String login,
+                                          String novaSenha, String observacoes)
             throws SQLException, GeneralSecurityException {
 
         exigirSessao();
 
-        Credencial atual = credencialDAO.buscarPorId(id, usuarioLogado.getId());
+        Senha atual = senhaRepositorio.buscarPorId(id, usuarioLogado.getId());
 
         if (atual == null) {
-            throw new IllegalArgumentException("Credencial não encontrada.");
+            throw new IllegalArgumentException("Senha não encontrada.");
         }
 
         atual.setServico(textoObrigatorio(servico, "Informe o serviço."));
@@ -181,36 +182,36 @@ public class PassGuardianController {
         atual.setObservacoes(observacoes == null ? "" : observacoes.trim());
         aplicarNovaSenha(atual, novaSenha);
 
-        return credencialDAO.atualizar(atual);
+        return senhaRepositorio.atualizar(atual);
     }
 
-    private void aplicarNovaSenha(Credencial credencial, String novaSenha)
+    private void aplicarNovaSenha(Senha senha, String novaSenha)
             throws GeneralSecurityException {
 
         if (novaSenha != null && !novaSenha.isEmpty()) {
             Criptografia.TextoCifrado textoCifrado = Criptografia.cifrar(novaSenha, chaveSessao);
-            credencial.setSenhaCifrada(textoCifrado.texto());
-            credencial.setIv(textoCifrado.iv());
+            senha.setSenhaCifrada(textoCifrado.texto());
+            senha.setIv(textoCifrado.iv());
         }
     }
 
-    public boolean excluirCredencial(int id) throws SQLException {
+    public boolean excluirSenha(int id) throws SQLException {
         exigirSessao();
-        return credencialDAO.excluir(id, usuarioLogado.getId());
+        return senhaRepositorio.excluir(id, usuarioLogado.getId());
     }
 
     public String revelarSenha(int id) throws SQLException, GeneralSecurityException {
         exigirSessao();
 
-        Credencial credencial = credencialDAO.buscarPorId(id, usuarioLogado.getId());
+        Senha senha = senhaRepositorio.buscarPorId(id, usuarioLogado.getId());
 
-        if (credencial == null) {
-            throw new IllegalArgumentException("Credencial não encontrada.");
+        if (senha == null) {
+            throw new IllegalArgumentException("Senha não encontrada.");
         }
 
         return Criptografia.decifrar(
-                credencial.getSenhaCifrada(),
-                credencial.getIv(),
+                senha.getSenhaCifrada(),
+                senha.getIv(),
                 chaveSessao
         );
     }
@@ -229,11 +230,11 @@ public class PassGuardianController {
                 saltCriptografia
         );
 
-        if (!usuarioDAO.adicionar(perfil)) {
+        if (!usuarioRepositorio.adicionar(perfil)) {
             throw new SQLException("Não foi possível criar o perfil local.");
         }
 
-        Usuario criado = usuarioDAO.buscarPorEmail(email);
+        Usuario criado = usuarioRepositorio.buscarPorEmail(email);
 
         if (criado == null) {
             throw new SQLException("O perfil local foi criado, mas não pôde ser carregado.");

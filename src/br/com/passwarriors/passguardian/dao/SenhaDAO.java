@@ -8,19 +8,19 @@ import java.util.ArrayList;
 import java.util.List;
 
 import br.com.passwarriors.passguardian.conexao.Conexao;
-import br.com.passwarriors.passguardian.modelo.Credencial;
+import br.com.passwarriors.passguardian.modelo.Senha;
 
 /**
- * Acesso à tabela tbCredencial.
+ * Acesso à tabela tbSenha.
  *
  * <p>Todas as consultas de leitura, alteração e exclusão usam também o
  * usuario_id para impedir que uma conta acesse dados de outra.</p>
  */
-public class CredencialDAO {
+public class SenhaDAO implements SenhaRepositorio {
 
     private final Conexao conexao;
 
-    public CredencialDAO(Conexao conexao) {
+    public SenhaDAO(Conexao conexao) {
         this.conexao = conexao;
     }
 
@@ -28,9 +28,9 @@ public class CredencialDAO {
         return conexao.getConexaoPassGuardian();
     }
 
-    public boolean adicionar(Credencial credencial) throws SQLException {
+    public boolean adicionar(Senha senha) throws SQLException {
         String sql = """
-                INSERT INTO tbCredencial
+                INSERT INTO tbSenha
                     (usuario_id, servico, login, senha_cifrada, iv, observacoes)
                 VALUES
                     (?, ?, ?, ?, ?, ?)
@@ -39,26 +39,26 @@ public class CredencialDAO {
         try (Connection conn = obterConexao();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
 
-            stmt.setInt(1, credencial.getUsuarioId());
-            stmt.setString(2, credencial.getServico());
-            stmt.setString(3, credencial.getLogin());
-            stmt.setString(4, credencial.getSenhaCifrada());
-            stmt.setString(5, credencial.getIv());
-            stmt.setString(6, credencial.getObservacoes());
+            stmt.setInt(1, senha.getUsuarioId());
+            stmt.setString(2, senha.getServico());
+            stmt.setString(3, senha.getLogin());
+            stmt.setString(4, senha.getSenhaCifrada());
+            stmt.setString(5, senha.getIv());
+            stmt.setString(6, senha.getObservacoes());
 
             return stmt.executeUpdate() > 0;
         }
     }
 
-    public List<Credencial> listarPorUsuario(int usuarioId) throws SQLException {
+    public List<Senha> listarPorUsuario(int usuarioId) throws SQLException {
         String sql = """
                 SELECT id, usuario_id, servico, login, senha_cifrada, iv, observacoes
-                FROM tbCredencial
+                FROM tbSenha
                 WHERE usuario_id = ?
                 ORDER BY servico, id
                 """;
 
-        List<Credencial> credenciais = new ArrayList<>();
+        List<Senha> senhas = new ArrayList<>();
 
         try (Connection conn = obterConexao();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
@@ -67,24 +67,24 @@ public class CredencialDAO {
 
             try (ResultSet rs = stmt.executeQuery()) {
                 while (rs.next()) {
-                    credenciais.add(mapear(rs));
+                    senhas.add(mapear(rs));
                 }
             }
         }
 
-        return credenciais;
+        return senhas;
     }
 
-    public List<Credencial> buscarPorServico(int usuarioId, String termo) throws SQLException {
+    public List<Senha> buscarPorServico(int usuarioId, String termo) throws SQLException {
         String sql = """
                 SELECT id, usuario_id, servico, login, senha_cifrada, iv, observacoes
-                FROM tbCredencial
+                FROM tbSenha
                 WHERE usuario_id = ?
                   AND servico LIKE ?
                 ORDER BY servico, id
                 """;
 
-        List<Credencial> credenciais = new ArrayList<>();
+        List<Senha> senhas = new ArrayList<>();
 
         try (Connection conn = obterConexao();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
@@ -94,18 +94,18 @@ public class CredencialDAO {
 
             try (ResultSet rs = stmt.executeQuery()) {
                 while (rs.next()) {
-                    credenciais.add(mapear(rs));
+                    senhas.add(mapear(rs));
                 }
             }
         }
 
-        return credenciais;
+        return senhas;
     }
 
-    public Credencial buscarPorId(int id, int usuarioId) throws SQLException {
+    public Senha buscarPorId(int id, int usuarioId) throws SQLException {
         String sql = """
                 SELECT id, usuario_id, servico, login, senha_cifrada, iv, observacoes
-                FROM tbCredencial
+                FROM tbSenha
                 WHERE id = ?
                   AND usuario_id = ?
                 """;
@@ -126,9 +126,9 @@ public class CredencialDAO {
         return null;
     }
 
-    public boolean atualizar(Credencial credencial) throws SQLException {
+    public boolean atualizar(Senha senha) throws SQLException {
         String sql = """
-                UPDATE tbCredencial
+                UPDATE tbSenha
                 SET servico = ?,
                     login = ?,
                     senha_cifrada = ?,
@@ -141,20 +141,20 @@ public class CredencialDAO {
         try (Connection conn = obterConexao();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
 
-            stmt.setString(1, credencial.getServico());
-            stmt.setString(2, credencial.getLogin());
-            stmt.setString(3, credencial.getSenhaCifrada());
-            stmt.setString(4, credencial.getIv());
-            stmt.setString(5, credencial.getObservacoes());
-            stmt.setInt(6, credencial.getId());
-            stmt.setInt(7, credencial.getUsuarioId());
+            stmt.setString(1, senha.getServico());
+            stmt.setString(2, senha.getLogin());
+            stmt.setString(3, senha.getSenhaCifrada());
+            stmt.setString(4, senha.getIv());
+            stmt.setString(5, senha.getObservacoes());
+            stmt.setInt(6, senha.getId());
+            stmt.setInt(7, senha.getUsuarioId());
 
             return stmt.executeUpdate() > 0;
         }
     }
 
     public boolean excluir(int id, int usuarioId) throws SQLException {
-        String sql = "DELETE FROM tbCredencial WHERE id = ? AND usuario_id = ?";
+        String sql = "DELETE FROM tbSenha WHERE id = ? AND usuario_id = ?";
 
         try (Connection conn = obterConexao();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
@@ -177,14 +177,14 @@ public class CredencialDAO {
      *
      * <p>O MySQL não diminui o {@code AUTO_INCREMENT} sozinho quando o
      * último registro é removido. O contador é ajustado para
-     * {@code MAX(id) + 1}: assim, ao excluir a credencial de maior ID, a
+     * {@code MAX(id) + 1}: assim, ao excluir a senha de maior ID, a
      * próxima inserção reutiliza esse ID, e uma tabela vazia volta ao ID 1.</p>
      */
     private void reajustarAutoIncremento(Connection conn) throws SQLException {
         int proximoId;
 
         try (PreparedStatement stmt = conn.prepareStatement(
-                "SELECT COALESCE(MAX(id), 0) + 1 FROM tbCredencial");
+                "SELECT COALESCE(MAX(id), 0) + 1 FROM tbSenha");
              ResultSet rs = stmt.executeQuery()) {
 
             rs.next();
@@ -192,14 +192,14 @@ public class CredencialDAO {
         }
 
         try (PreparedStatement stmt = conn.prepareStatement(
-                "ALTER TABLE tbCredencial AUTO_INCREMENT = " + proximoId)) {
+                "ALTER TABLE tbSenha AUTO_INCREMENT = " + proximoId)) {
 
             stmt.executeUpdate();
         }
     }
 
-    private Credencial mapear(ResultSet rs) throws SQLException {
-        return new Credencial(
+    private Senha mapear(ResultSet rs) throws SQLException {
+        return new Senha(
                 rs.getInt("id"),
                 rs.getInt("usuario_id"),
                 rs.getString("servico"),

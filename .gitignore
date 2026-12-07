@@ -22,3 +22,7 @@ Thumbs.db
 # Credenciais locais
 .env
 .env.*
+
+# Cofre local em arquivo
+Senhas.txt
+Senhas.txt.tmp

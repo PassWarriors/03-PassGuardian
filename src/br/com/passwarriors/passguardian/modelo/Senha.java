@@ -1,12 +1,12 @@
 package br.com.passwarriors.passguardian.modelo;
 
 /**
- * Credencial armazenada por um usuário.
+ * Senha armazenada por um usuário.
  *
  * <p>A senha nunca é guardada em texto puro: o banco recebe apenas o texto
  * cifrado com AES-GCM e o IV usado na cifragem.</p>
  */
-public class Credencial {
+public class Senha {
 
     private int id;
     private int usuarioId;
@@ -16,11 +16,11 @@ public class Credencial {
     private String iv;
     private String observacoes;
 
-    public Credencial() {
+    public Senha() {
     }
 
-    public Credencial(int usuarioId, String servico, String login,
-                      String senhaCifrada, String iv, String observacoes) {
+    public Senha(int usuarioId, String servico, String login,
+                 String senhaCifrada, String iv, String observacoes) {
         this.usuarioId = usuarioId;
         this.servico = servico;
         this.login = login;
@@ -29,8 +29,8 @@ public class Credencial {
         this.observacoes = observacoes;
     }
 
-    public Credencial(int id, int usuarioId, String servico, String login,
-                      String senhaCifrada, String iv, String observacoes) {
+    public Senha(int id, int usuarioId, String servico, String login,
+                 String senhaCifrada, String iv, String observacoes) {
         this.id = id;
         this.usuarioId = usuarioId;
         this.servico = servico;

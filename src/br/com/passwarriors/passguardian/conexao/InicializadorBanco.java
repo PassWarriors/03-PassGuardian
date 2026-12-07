@@ -66,7 +66,7 @@ public class InicializadorBanco {
                 SELECT COUNT(*)
                 FROM INFORMATION_SCHEMA.TABLES
                 WHERE TABLE_SCHEMA = ?
-                  AND TABLE_NAME IN ('tbUsuario', 'tbCredencial')
+                  AND TABLE_NAME IN ('tbUsuario', 'tbSenha')
                   AND TABLE_TYPE = 'BASE TABLE'
                 """;
 
@@ -78,6 +78,44 @@ public class InicializadorBanco {
             try (ResultSet rs = stmt.executeQuery()) {
                 return rs.next() && rs.getInt(1) == 2;
             }
+        }
+    }
+
+    /**
+     * Verifica se a tabela antiga {@code tbCredencial} ainda existe.
+     */
+    public boolean tabelaAntigaExiste() throws SQLException {
+        String sql = """
+                SELECT COUNT(*)
+                FROM INFORMATION_SCHEMA.TABLES
+                WHERE TABLE_SCHEMA = ?
+                  AND TABLE_NAME = 'tbCredencial'
+                  AND TABLE_TYPE = 'BASE TABLE'
+                """;
+
+        try (Connection conn = conexao.getConexaoPassGuardian();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+
+            stmt.setString(1, Conexao.NOME_BANCO);
+
+            try (ResultSet rs = stmt.executeQuery()) {
+                return rs.next() && rs.getInt(1) > 0;
+            }
+        }
+    }
+
+    /**
+     * Renomeia a tabela antiga preservando os dados já gravados.
+     */
+    public void migrarTabelaAntiga() throws SQLException {
+        // Nome legado mantido apenas para localizar a tabela da versão anterior.
+        String sql = "RENAME TABLE tbCredencial TO tbSenha";
+
+        try (Connection conn = conexao.getConexaoPassGuardian();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+
+            stmt.executeUpdate();
+            System.out.println("Tabela tbCredencial renomeada para tbSenha (dados preservados).");
         }
     }
 
@@ -93,8 +131,8 @@ public class InicializadorBanco {
                 ) ENGINE=InnoDB
                 """;
 
-        String sqlCredencial = """
-                CREATE TABLE IF NOT EXISTS tbCredencial (
+        String sqlSenha = """
+                CREATE TABLE IF NOT EXISTS tbSenha (
                     id INT AUTO_INCREMENT PRIMARY KEY,
                     usuario_id INT NOT NULL,
                     servico VARCHAR(100) NOT NULL,
@@ -102,7 +140,7 @@ public class InicializadorBanco {
                     senha_cifrada TEXT NOT NULL,
                     iv VARCHAR(64) NOT NULL,
                     observacoes VARCHAR(255),
-                    CONSTRAINT fk_credencial_usuario
+                    CONSTRAINT fk_senha_usuario
                         FOREIGN KEY (usuario_id) REFERENCES tbUsuario(id)
                         ON DELETE CASCADE
                 ) ENGINE=InnoDB
@@ -114,11 +152,11 @@ public class InicializadorBanco {
                 stmt.executeUpdate();
             }
 
-            try (PreparedStatement stmt = conn.prepareStatement(sqlCredencial)) {
+            try (PreparedStatement stmt = conn.prepareStatement(sqlSenha)) {
                 stmt.executeUpdate();
             }
 
-            System.out.println("Tabelas tbUsuario e tbCredencial criadas com sucesso!");
+            System.out.println("Tabelas tbUsuario e tbSenha criadas com sucesso!");
         }
     }
 
@@ -131,6 +169,10 @@ public class InicializadorBanco {
         if (!autorizarCriacao) {
             System.out.println("Criação das tabelas não autorizada.");
             return false;
+        }
+
+        if (tabelaAntigaExiste()) {
+            migrarTabelaAntiga();
         }
 
         criarTabelas();

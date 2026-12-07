@@ -16,9 +16,9 @@ import javax.crypto.spec.SecretKeySpec;
 /**
  * Criptografia básica do PassGuardian.
  *
- * <p>A senha mestra é derivada com PBKDF2-HMAC-SHA256 e as credenciais são
+ * <p>A senha mestra é derivada com PBKDF2-HMAC-SHA256 e as senhas são
  * cifradas com AES-256-GCM. Cada usuário tem um salt de autenticação e um
- * salt de criptografia; cada credencial tem seu próprio IV.</p>
+ * salt de criptografia; cada senha tem seu próprio IV.</p>
  */
 public final class Criptografia {
 

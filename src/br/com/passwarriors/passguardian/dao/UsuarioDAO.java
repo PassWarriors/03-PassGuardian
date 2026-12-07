@@ -11,7 +11,7 @@ import br.com.passwarriors.passguardian.modelo.Usuario;
 /**
  * Acesso à tabela tbUsuario.
  */
-public class UsuarioDAO {
+public class UsuarioDAO implements UsuarioRepositorio {
 
     private final Conexao conexao;
 
