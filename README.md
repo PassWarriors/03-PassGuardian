@@ -1,15 +1,20 @@
 # PassGuardian
 
-Gerenciador de senhas em **Java 21**, **MySQL 8** e **criptografia AES-GCM**, com interface **Swing** e **modo terminal**. Quando o MySQL não está disponível, o programa continua funcionando com um arquivo local chamado **`Senhas.txt`**.
+Gerenciador de senhas em **Java 21**, **MySQL 8** e **criptografia AES-GCM**, com interface **Swing** e **modo terminal**. Na abertura, o programa pergunta se você quer conectar ao MySQL. Se a conexão não for feita, ele continua funcionando com um arquivo local chamado **`Senhas.txt`**.
 
-A autenticação de usuários fica em outro repositório. Este módulo **não exibe tela de login**: ele abre diretamente no cofre usando uma sessão local configurável. A versão completa anterior (cofres, categorias, HIBP, Argon2id, KEK/DEK e 99 testes) continua no histórico do Git.
+A autenticação de usuários fica em outro repositório. Este módulo **não exibe tela de login**: ele abre diretamente no cofre usando uma sessão local configurável. A interface Swing também consulta a API gratuita **Pwned Passwords** para avisar quando uma senha já apareceu em vazamentos públicos. A versão completa anterior (cofres, categorias, HIBP de e-mails, Argon2id, KEK/DEK e 99 testes) continua no histórico do Git.
 
-**Versão atual:** 1.4.0 — 2026-12-06
+**Versão atual:** 1.6.0 — 2026-12-08
 
 ## Funcionalidades
 
+- Consultar a API Pwned Passwords para saber se uma senha já apareceu em vazamentos públicos.
+- Substituir uma senha vazada por outra aleatória com o mesmo número de caracteres.
+- Mostrar a nova senha após a substituição para que ela possa ser copiada e atualizada no serviço.
+- Perguntar, na abertura, se o usuário deseja conectar ao MySQL.
 - Verificar se o MySQL está disponível e se a versão é **8.0 ou superior** antes de abrir o cofre.
 - Perguntar se o banco e as tabelas podem ser criados quando ainda não existem.
+- Pedir um nome de usuário para o perfil local quando o modo `Senhas.txt` é usado e ainda não há perfil no arquivo.
 - Migrar automaticamente a tabela antiga `tbCredencial` para `tbSenha`, preservando os dados, após autorização.
 - Usar o arquivo `Senhas.txt` como pseudo-tabela quando o MySQL não estiver disponível, for incompatível ou a criação for recusada.
 - Abrir direto no cofre, sem tela de login.
@@ -32,6 +37,7 @@ A autenticação de usuários fica em outro repositório. Este módulo **não ex
 | Alternativa | Arquivo local `Senhas.txt` |
 | Persistência | JDBC puro com `PreparedStatement` ou repositório de arquivo |
 | Criptografia | PBKDF2-HMAC-SHA256 + AES-256-GCM |
+| Verificação de vazamentos | API Pwned Passwords (Have I Been Pwned), gratuita, com k-anonymity |
 | Autenticação | Externa, em outro repositório; este módulo usa sessão local |
 | Interface | Swing (Nimbus) e terminal |
 | Build | `javac` + scripts `build.sh`, `run.sh` e `run-swing.sh`; projeto Java SE com Ant no NetBeans |
@@ -76,22 +82,26 @@ Sem Maven, Spring, Hibernate ou JPA. A interface gráfica usa apenas a bibliotec
     │   └── arquivo/ArquivoSenhas.java
     ├── controle/
     │   ├── PassGuardianController.java
+    │   ├── PerfilLocal.java
     │   └── SessaoLocal.java
-    ├── seguranca/Criptografia.java
+    ├── seguranca/
+    │   ├── Criptografia.java
+    │   └── VerificadorVazamentos.java
     ├── visao/PassGuardianView.java
     └── visao/swing/
         ├── EstiloSwing.java
         ├── DialogoSenha.java
         ├── DialogoMostrarSenha.java
+        ├── DialogoVazamento.java
         ├── PainelSenhas.java
         └── JanelaPrincipal.java
 ```
 
-São 21 classes: 16 de núcleo/entrada e 5 da interface Swing.
+São 24 classes: 18 de núcleo/entrada e 6 da interface Swing.
 
 ## Armazenamento
 
-O PassGuardian tenta primeiro o MySQL. O arquivo `Senhas.txt` é o modo alternativo.
+O PassGuardian pergunta primeiro se deve conectar ao MySQL. Se a resposta for sim, ele tenta o banco; se for não, ou se a conexão falhar, usa o arquivo `Senhas.txt`.
 
 ### MySQL (preferencial)
 
@@ -109,11 +119,12 @@ Essas configurações ficam em `src/br/com/passwarriors/passguardian/conexao/Con
 
 Na abertura, o programa:
 
-1. testa a conexão e confere se o servidor é MySQL 8.0 ou superior;
-2. verifica se o banco `dbPassGuardian` existe;
-3. pergunta se pode criar o banco e as tabelas `tbUsuario` e `tbSenha` quando falta algo;
-4. se a tabela antiga `tbCredencial` existir, pergunta se pode renomeá-la para `tbSenha`, preservando os dados;
-5. se o usuário recusar, passa para o modo `Senhas.txt`.
+1. pergunta se o usuário deseja conectar ao MySQL;
+2. se a resposta for sim, testa a conexão e confere se o servidor é MySQL 8.0 ou superior;
+3. verifica se o banco `dbPassGuardian` existe;
+4. pergunta se pode criar o banco e as tabelas `tbUsuario` e `tbSenha` quando falta algo;
+5. se a tabela antiga `tbCredencial` existir, pergunta se pode renomeá-la para `tbSenha`, preservando os dados;
+6. se o usuário recusar a conexão ou a criação, passa para o modo `Senhas.txt`.
 
 O sistema não remove bancos nem dados existentes; a migração apenas renomeia a tabela antiga, após autorização. A pergunta aparece no console ou em uma caixa de diálogo na interface Swing.
 
@@ -121,9 +132,11 @@ O sistema não remove bancos nem dados existentes; a migração apenas renomeia 
 
 ### `Senhas.txt` (alternativo)
 
-Se o MySQL estiver indisponível, tiver versão incompatível ou a criação for recusada, o programa avisa:
+Se o MySQL estiver indisponível, tiver versão incompatível ou a conexão/criação for recusada, o programa avisa:
 
 > Para um bom funcionamento, será criado um arquivo chamado `Senhas.txt`, onde os dados serão guardados como uma pseudo-tabela.
+
+Quando o arquivo ainda não tem nenhum perfil, a abertura também pede um **nome de usuário local**. Esse nome identifica o perfil no arquivo e aparece na interface. Nas próximas aberturas, o perfil existente é reaproveitado automaticamente, sem pedir o nome de novo.
 
 O arquivo fica, por padrão, na pasta em que o programa foi executado. Para usar outro caminho, defina `PASSGUARDIAN_ARQUIVO`:
 
@@ -168,7 +181,7 @@ Como não há tela de login, o PassGuardian usa um perfil local para abrir o cof
 | Senha local | `toor` |
 | Nome exibido | `Perfil local` |
 
-Se o perfil ainda não existir no armazenamento escolhido, ele é criado automaticamente na primeira abertura. Se já existir, a senha configurada precisa corresponder ao hash salvo.
+Se o perfil ainda não existir no armazenamento escolhido, ele é criado na primeira abertura. No MySQL, vale o perfil configurado pelas variáveis de ambiente. No modo `Senhas.txt`, quando o arquivo é novo, o programa pede um nome de usuário: ele se torna o e-mail e o nome exibido do perfil local. A senha continua sendo `PASSGUARDIAN_SENHA` (ou `toor` por padrão). Se o perfil já existir, a senha configurada precisa corresponder ao hash salvo.
 
 ### Senha de demonstração
 
@@ -219,7 +232,7 @@ Se quiser usar o MySQL isolado, inicie-o antes:
 ./scripts/mysql-isolado.sh start
 ```
 
-Sem MySQL, a interface oferece o modo `Senhas.txt` automaticamente. Ela precisa de um ambiente gráfico (`DISPLAY`) e abre diretamente em **Minhas senhas**, sem passar por login.
+Sem MySQL, ou se você recusar a conexão na pergunta inicial, a interface oferece o modo `Senhas.txt`. Na primeira vez, ela pede um nome de usuário para o perfil local. A interface precisa de um ambiente gráfico (`DISPLAY`) e abre diretamente em **Minhas senhas**, sem passar por login.
 
 ### Pelo terminal
 
@@ -228,7 +241,7 @@ Sem MySQL, a interface oferece o modo `Senhas.txt` automaticamente. Ela precisa 
 ./run.sh
 ```
 
-O terminal também abre direto no menu de senhas e usa o mesmo fallback para `Senhas.txt`.
+O terminal também pergunta se deve conectar ao MySQL, pede o nome de usuário local quando necessário e abre direto no menu de senhas.
 
 ### Pelo Apache NetBeans
 
@@ -260,24 +273,42 @@ O projeto já contém `.project` e `.classpath`. Use **File > Import > Existing 
 ## Primeiro uso
 
 1. Abra a aplicação com `./run-swing.sh` ou pelo NetBeans.
-2. Se o MySQL não estiver disponível, aceite o modo `Senhas.txt` ou inicie o banco isolado.
+2. Responda se deseja conectar ao MySQL. Se recusar ou não houver conexão, escolha o nome de usuário do cofre local e use o modo `Senhas.txt`.
 3. Clique em **Adicionar** e informe serviço, login e senha.
 4. Use a busca para filtrar por serviço, login ou observação.
-5. Selecione uma linha e use **Mostrar senha**, **Editar** ou **Excluir**.
+5. Selecione uma linha e use **Mostrar senha**, **Verificar vazamento**, **Editar** ou **Excluir**.
+6. Se a verificação encontrar a senha em vazamentos, escolha **Substituir senha**. A nova senha será exibida para você copiar e atualizar no serviço.
 
-Atalhos: `Ctrl+N` adiciona, `Ctrl+F` foca a busca, `F2` edita, `Enter` mostra a senha e `Delete` exclui.
+Atalhos: `Ctrl+N` adiciona, `Ctrl+F` foca a busca, `F2` edita, `Enter` mostra a senha e `Delete` exclui. O menu de contexto (clique direito) também oferece **Verificar vazamento**.
 
 No terminal, use o menu numérico para adicionar, listar, pesquisar, alterar, excluir ou mostrar senhas.
+
+## Verificação de vazamentos
+
+Na interface Swing, selecione uma senha e clique em **Verificar vazamento**. O programa pergunta se você quer consultar a base pública **Pwned Passwords**. Se você confirmar:
+
+- quando a senha aparece na base, o programa mostra um **!** grande, o número de ocorrências e pergunta se deseja substituir;
+- quando você aceita substituir, ele gera uma nova senha aleatória com a **mesma quantidade de caracteres**, guarda a versão cifrada e exibe a nova senha uma única vez para cópia;
+- quando a senha não aparece, mostra um confere grande e a mensagem **“Não detectamos vazamentos atrelados a esta senha.”**
+
+A consulta usa **k-anonymity**: o PassGuardian calcula o SHA-1 da senha localmente e envia somente os 5 primeiros caracteres do hash para `https://api.pwnedpasswords.com/range/...`. A senha completa não sai do computador. O cabeçalho `Add-Padding` também é enviado para que o tamanho da resposta não revele qual prefixo foi consultado.
+
+O número retornado é a quantidade de vezes que a senha apareceu na base pública, não a quantidade de empresas distintas. A API é gratuita e não exige chave. A verificação precisa de internet; se a consulta falhar, o programa mostra o erro e a senha permanece inalterada.
+
+A nova senha é gerada com `SecureRandom`. Para tamanhos de quatro caracteres ou mais, ela contém pelo menos uma letra maiúscula, uma minúscula, um dígito e um símbolo.
 
 ## Segurança
 
 - A autenticação de usuários é responsabilidade do sistema externo; este módulo abre uma sessão local para acessar o cofre.
+- O nome de usuário escolhido no modo `Senhas.txt` identifica o perfil, mas não é uma autenticação: a proteção continua sendo a senha local.
 - A senha local não é armazenada. O armazenamento guarda um hash PBKDF2-HMAC-SHA256 com 210.000 iterações e salt aleatório.
 - A chave AES-256 é derivada da senha local com um salt separado e existe apenas em memória durante a sessão.
 - Cada senha usa AES-GCM com IV aleatório de 12 bytes e tag de 128 bits.
 - No MySQL, as consultas de senhas sempre incluem o `usuario_id`, mantendo o vínculo com o perfil local.
 - No modo `Senhas.txt`, o arquivo guarda os mesmos dados cifrados e recebe permissão restrita quando possível.
 - Na interface Swing, as senhas aparecem mascaradas por padrão. O botão **Mostrar** é uma ação explícita.
+- A verificação de vazamento não envia a senha: somente os 5 primeiros caracteres do SHA-1 são consultados, com k-anonymity e padding na resposta.
+- A substituição usa `SecureRandom` e mantém o tamanho original. A nova senha é exibida uma vez e guardada apenas na forma cifrada.
 - Ao copiar uma senha, a área de transferência é limpa após 30 segundos caso ainda contenha o valor copiado.
 - O usuário `root` do MySQL é usado apenas para simplificar o ambiente acadêmico local. Em um ambiente real, use um usuário restrito com permissões somente sobre `dbPassGuardian`.
 - Este é um projeto acadêmico. Ele não implementa recuperação de conta, compartilhamento, auditoria, bloqueio por tentativas ou proteção contra um atacante com acesso à máquina.
@@ -286,6 +317,8 @@ No terminal, use o menu numérico para adicionar, listar, pesquisar, alterar, ex
 
 | Versão | Data | Mudança |
 |---|---|---|
+| 1.6.0 | 2026-12-08 | Adiciona a verificação de vazamentos pela API Pwned Passwords, com k-anonymity, aviso visual e substituição por uma senha aleatória de mesmo tamanho. |
+| 1.5.0 | 2026-12-08 | Pergunta na abertura se o usuário quer conectar ao MySQL e, no modo `Senhas.txt`, permite escolher o nome de usuário do perfil local quando ainda não existe perfil. |
 | 1.4.0 | 2026-12-06 | Verifica a versão do MySQL, pergunta antes de criar banco/tabelas, migra `tbCredencial` para `tbSenha` e adiciona o modo `Senhas.txt` com CRUD completo e criptografia. |
 | 1.3.0 | 2026-12-06 | Reajusta o `AUTO_INCREMENT` ao excluir senhas, permitindo reutilizar o ID da última senha removida e voltar ao ID 1 quando a tabela fica vazia. |
 | 1.2.1 | 2026-12-06 | Atualiza a senha demo para `RogerAulaDePOO`, com login `roger` e a senha `GitInitGitCommitGitPush`. |

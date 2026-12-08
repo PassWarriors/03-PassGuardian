@@ -8,6 +8,7 @@ import javax.swing.SwingUtilities;
 
 import br.com.passwarriors.passguardian.conexao.Conexao;
 import br.com.passwarriors.passguardian.controle.PassGuardianController;
+import br.com.passwarriors.passguardian.controle.PerfilLocal;
 import br.com.passwarriors.passguardian.persistencia.InicializacaoPersistencia;
 import br.com.passwarriors.passguardian.visao.swing.EstiloSwing;
 import br.com.passwarriors.passguardian.visao.swing.JanelaPrincipal;
@@ -19,9 +20,11 @@ import br.com.passwarriors.passguardian.visao.swing.JanelaPrincipal;
  * local é configurado por variáveis de ambiente e pode ser integrado ao
  * sistema de autenticação externo.</p>
  *
- * <p>Na inicialização, o programa verifica o MySQL. Se o servidor não
- * estiver disponível, for incompatível ou o usuário recusar a criação das
- * tabelas, os dados passam a ser guardados em {@code Senhas.txt}.</p>
+ * <p>Na inicialização, o programa pergunta se deve conectar ao MySQL.
+ * Se o usuário recusar, o servidor não estiver disponível, for
+ * incompatível ou a criação das tabelas for recusada, os dados passam a
+ * ser guardados em {@code Senhas.txt}. No modo arquivo, um perfil novo
+ * pede um nome de usuário local.</p>
  */
 public final class PrincipalSwing {
 
@@ -37,11 +40,20 @@ public final class PrincipalSwing {
         try {
             Conexao conexao = new Conexao();
 
+            boolean tentarMySQL = EstiloSwing.confirmar(
+                    null,
+                    "Deseja conectar ao MySQL agora?\n\n"
+                    + "Se você recusar, o PassGuardian usará o arquivo "
+                    + "local Senhas.txt.",
+                    "Conexão com o banco"
+            );
+
             InicializacaoPersistencia.Resultado armazenamento =
                     InicializacaoPersistencia.preparar(
                             conexao,
                             mensagem -> EstiloSwing.confirmar(
-                                    null, mensagem, "Configuração do MySQL")
+                                    null, mensagem, "Configuração do MySQL"),
+                            tentarMySQL
                     );
 
             if (armazenamento.aviso() != null) {
@@ -52,7 +64,14 @@ public final class PrincipalSwing {
                     armazenamento.usuarios(),
                     armazenamento.senhas()
             );
-            controller.abrirSessaoLocal();
+
+            if (armazenamento.usarArquivo()) {
+                PerfilLocal perfil = controller.selecionarPerfilLocal(
+                        PrincipalSwing::perguntarNomeUsuario);
+                controller.abrirSessaoLocal(perfil);
+            } else {
+                controller.abrirSessaoLocal();
+            }
 
             JanelaPrincipal janela = new JanelaPrincipal(controller);
             janela.setVisible(true);
@@ -73,13 +92,29 @@ public final class PrincipalSwing {
                     null,
                     e.getMessage() + "\n\n"
                     + "Perfil padrão: root / toor.\n"
-                    + "Configure PASSGUARDIAN_EMAIL, PASSGUARDIAN_SENHA e "
-                    + "PASSGUARDIAN_NOME para usar outro perfil local.",
+                    + "A senha local vem de PASSGUARDIAN_SENHA. No modo "
+                    + "Senhas.txt, o nome de usuário escolhido identifica "
+                    + "o perfil; no MySQL, use PASSGUARDIAN_EMAIL e "
+                    + "PASSGUARDIAN_NOME para outro perfil.",
                     "PassGuardian",
                     JOptionPane.ERROR_MESSAGE
             );
             System.exit(1);
         }
+    }
+
+    private static String perguntarNomeUsuario(String mensagem, String valorPadrao) {
+        String nome = (String) JOptionPane.showInputDialog(
+                null,
+                mensagem,
+                "PassGuardian",
+                JOptionPane.QUESTION_MESSAGE,
+                null,
+                null,
+                valorPadrao
+        );
+
+        return nome == null || nome.isBlank() ? valorPadrao : nome.trim();
     }
 
     private static void mostrarErroArmazenamento(SQLException e) {

@@ -41,6 +41,7 @@ public class DialogoMostrarSenha extends JDialog {
     private static final int SEGUNDOS_CLIPBOARD = 30;
 
     private final String valorSenha;
+    private final String nota;
     private final JPasswordField campoSenha = new JPasswordField();
     private final JCheckBox mostrar = new JCheckBox("Mostrar", true);
     private final JLabel status = new JLabel(" ");
@@ -49,8 +50,18 @@ public class DialogoMostrarSenha extends JDialog {
     private final Timer limparClipboard;
 
     public DialogoMostrarSenha(Window dono, Senha registro, String valorSenha) {
+        this(dono, registro, valorSenha, null);
+    }
+
+    /**
+     * Mostra a senha com uma observação opcional, usada quando ela foi
+     * substituída automaticamente.
+     */
+    public DialogoMostrarSenha(Window dono, Senha registro, String valorSenha,
+                               String nota) {
         super(dono, "Senha", ModalityType.APPLICATION_MODAL);
         this.valorSenha = valorSenha;
+        this.nota = nota;
 
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
         setResizable(false);
@@ -99,7 +110,9 @@ public class DialogoMostrarSenha extends JDialog {
         conteudo.setBackground(EstiloSwing.SUPERFICIE);
         conteudo.setLayout(new BoxLayout(conteudo, BoxLayout.Y_AXIS));
         conteudo.setBorder(new EmptyBorder(26, 30, 22, 30));
-        conteudo.setPreferredSize(new Dimension(460, 300));
+        conteudo.setPreferredSize(new Dimension(
+                nota == null || nota.isBlank() ? 460 : 490,
+                nota == null || nota.isBlank() ? 300 : 340));
 
         JLabel titulo = EstiloSwing.titulo(registro.getServico(), 21,
                 EstiloSwing.PRIMARIA);
@@ -148,6 +161,16 @@ public class DialogoMostrarSenha extends JDialog {
         conteudo.add(titulo);
         conteudo.add(Box.createVerticalStrut(5));
         conteudo.add(subtitulo);
+
+        if (nota != null && !nota.isBlank()) {
+            JLabel aviso = new JLabel(nota);
+            aviso.setFont(EstiloSwing.fonte(12, Font.BOLD));
+            aviso.setForeground(EstiloSwing.DESTAQUE);
+            aviso.setAlignmentX(Component.LEFT_ALIGNMENT);
+            conteudo.add(Box.createVerticalStrut(8));
+            conteudo.add(aviso);
+        }
+
         conteudo.add(Box.createVerticalStrut(20));
         conteudo.add(campoSenha);
         conteudo.add(Box.createVerticalStrut(12));

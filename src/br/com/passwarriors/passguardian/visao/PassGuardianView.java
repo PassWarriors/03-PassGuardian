@@ -47,12 +47,30 @@ public class PassGuardianView {
     }
 
     /**
+     * Pergunta se o usuário quer tentar conectar ao MySQL.
+     */
+    public boolean confirmarConexaoSgbd() {
+        System.out.println();
+        return confirmar("Deseja conectar ao MySQL? (s/n): ");
+    }
+
+    /**
      * Mostra o diagnóstico do MySQL e pergunta se pode criar o que falta.
      */
     public boolean confirmarCriacaoArmazenamento(String mensagem) {
         System.out.println();
         System.out.println(mensagem);
         return confirmar("Deseja criar ou ajustar agora? (s/n): ");
+    }
+
+    /**
+     * Pede o nome de usuário usado para identificar o perfil local quando
+     * o modo {@code Senhas.txt} é escolhido.
+     */
+    public String perguntarNomeUsuario(String mensagem, String valorPadrao) {
+        System.out.println();
+        String valor = lerTexto(mensagem + " [" + valorPadrao + "]: ");
+        return valor.isBlank() ? valorPadrao : valor;
     }
 
     private void mostrarInicializacao() {

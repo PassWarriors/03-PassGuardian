@@ -164,6 +164,15 @@ public final class ArquivoSenhas implements UsuarioRepositorio, SenhaRepositorio
     }
 
     @Override
+    public synchronized List<Usuario> listarUsuarios() throws SQLException {
+        List<Usuario> usuarios = new ArrayList<>(ler().usuarios);
+        usuarios.sort(Comparator
+                .comparing(Usuario::getNome, String.CASE_INSENSITIVE_ORDER)
+                .thenComparing(Usuario::getEmail, String.CASE_INSENSITIVE_ORDER));
+        return usuarios;
+    }
+
+    @Override
     public synchronized List<Senha> listarPorUsuario(int usuarioId) throws SQLException {
         List<Senha> senhas = ler().senhas.stream()
                 .filter(senha -> senha.getUsuarioId() == usuarioId)

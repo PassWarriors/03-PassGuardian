@@ -22,6 +22,19 @@ import br.com.passwarriors.passguardian.seguranca.Criptografia;
  */
 public class PassGuardianController {
 
+    @FunctionalInterface
+    public interface PerguntaUsuario {
+
+        /**
+         * Pergunta um texto ao usuário.
+         *
+         * @param mensagem     texto da pergunta
+         * @param valorPadrao  valor sugerido quando a resposta ficar vazia
+         * @return resposta digitada, ou {@code null} se o usuário cancelar
+         */
+        String perguntar(String mensagem, String valorPadrao);
+    }
+
     private final UsuarioRepositorio usuarioRepositorio;
     private final SenhaRepositorio senhaRepositorio;
 
@@ -43,18 +56,46 @@ public class PassGuardianController {
      * derivar a chave AES da sessão.</p>
      */
     public void abrirSessaoLocal() throws SQLException, GeneralSecurityException {
-        String email = normalizarEmail(SessaoLocal.email());
-        String senha = SessaoLocal.senha();
+        abrirSessaoLocal(SessaoLocal.email(), SessaoLocal.senha(), SessaoLocal.nome());
+    }
 
-        if (email.isEmpty() || senha.isEmpty()) {
+    /**
+     * Abre a sessão local com um perfil já escolhido.
+     *
+     * <p>A senha continua vindo de {@code PASSGUARDIAN_SENHA} (ou do valor
+     * padrão de demonstração).</p>
+     */
+    public void abrirSessaoLocal(PerfilLocal perfil)
+            throws SQLException, GeneralSecurityException {
+
+        if (perfil == null) {
+            throw new IllegalArgumentException("Escolha um perfil local.");
+        }
+
+        abrirSessaoLocal(perfil.email(), SessaoLocal.senha(), perfil.nome());
+    }
+
+    /**
+     * Abre a sessão local com e-mail, senha e nome explícitos.
+     *
+     * @param email e-mail (ou nome de usuário) que identifica o perfil
+     * @param senha senha local usada no hash e na derivação da chave AES
+     * @param nome  nome exibido na interface
+     */
+    public void abrirSessaoLocal(String email, String senha, String nome)
+            throws SQLException, GeneralSecurityException {
+
+        String emailNormalizado = normalizarEmail(email);
+
+        if (emailNormalizado.isEmpty() || senha == null || senha.isEmpty()) {
             throw new IllegalArgumentException(
                     "Configure PASSGUARDIAN_EMAIL e PASSGUARDIAN_SENHA para abrir o perfil local.");
         }
 
-        Usuario usuario = usuarioRepositorio.buscarPorEmail(email);
+        Usuario usuario = usuarioRepositorio.buscarPorEmail(emailNormalizado);
 
         if (usuario == null) {
-            usuario = criarPerfilLocal(email, senha);
+            usuario = criarPerfilLocal(emailNormalizado, senha, nome);
         }
 
         if (!Criptografia.verificarSenha(
@@ -69,6 +110,45 @@ public class PassGuardianController {
         this.chaveSessao = Criptografia.derivarChave(
                 senha,
                 usuario.getSaltCriptografia());
+    }
+
+    /**
+     * Decide qual perfil usar quando o armazenamento é o arquivo local.
+     *
+     * <p>Se já existe algum perfil, ele é reaproveitado para não criar um
+     * cofre vazio a cada abertura. Quando o arquivo é novo, o usuário
+     * escolhe o nome que identificará o perfil.</p>
+     */
+    public PerfilLocal selecionarPerfilLocal(PerguntaUsuario pergunta)
+            throws SQLException {
+
+        if (pergunta == null) {
+            throw new IllegalArgumentException("A pergunta do perfil não foi configurada.");
+        }
+
+        List<Usuario> perfis = usuarioRepositorio.listarUsuarios();
+
+        if (!perfis.isEmpty()) {
+            String emailPreferido = normalizarEmail(SessaoLocal.email());
+
+            Usuario escolhido = perfis.stream()
+                    .filter(perfil -> perfil.getEmail().equalsIgnoreCase(emailPreferido))
+                    .findFirst()
+                    .orElse(perfis.get(0));
+
+            return new PerfilLocal(escolhido.getEmail(), escolhido.getNome());
+        }
+
+        String nome = pergunta.perguntar(
+                "Escolha um nome de usuário para o cofre local:",
+                SessaoLocal.email());
+
+        if (nome == null || nome.isBlank()) {
+            nome = SessaoLocal.email();
+        }
+
+        nome = nome.trim();
+        return new PerfilLocal(nome, nome);
     }
 
     public void encerrarSessao() {
@@ -216,14 +296,54 @@ public class PassGuardianController {
         );
     }
 
-    private Usuario criarPerfilLocal(String email, String senha)
+    /**
+     * Substitui a senha por uma senha aleatória do mesmo tamanho.
+     *
+     * <p>O tamanho é medido sobre a senha original em texto claro, que é
+     * decifrada apenas em memória. A nova senha é gravada cifrada e
+     * devolvida para que a interface possa mostrá-la ao usuário.</p>
+     *
+     * @param id identificador da senha no perfil atual
+     * @return a nova senha em texto claro, para exibição única
+     */
+    public String substituirSenhaPorAleatoria(int id)
+            throws SQLException, GeneralSecurityException {
+
+        exigirSessao();
+
+        Senha atual = senhaRepositorio.buscarPorId(id, usuarioLogado.getId());
+
+        if (atual == null) {
+            throw new IllegalArgumentException("Senha não encontrada.");
+        }
+
+        String original = Criptografia.decifrar(
+                atual.getSenhaCifrada(),
+                atual.getIv(),
+                chaveSessao
+        );
+
+        String nova = Criptografia.gerarSenhaAleatoria(original.length());
+        aplicarNovaSenha(atual, nova);
+
+        if (!senhaRepositorio.atualizar(atual)) {
+            throw new SQLException("Não foi possível substituir a senha.");
+        }
+
+        return nova;
+    }
+
+    private Usuario criarPerfilLocal(String email, String senha, String nome)
             throws SQLException, GeneralSecurityException {
 
         String saltAutenticacao = Criptografia.gerarSalt();
         String saltCriptografia = Criptografia.gerarSalt();
+        String nomeExibicao = nome == null || nome.isBlank()
+                ? SessaoLocal.nome()
+                : nome.trim();
 
         Usuario perfil = new Usuario(
-                SessaoLocal.nome(),
+                nomeExibicao,
                 email,
                 Criptografia.hashSenha(senha, saltAutenticacao),
                 saltAutenticacao,

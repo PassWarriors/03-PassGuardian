@@ -24,6 +24,8 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.CancellationException;
+import java.util.concurrent.ExecutionException;
 import java.util.regex.Pattern;
 
 import javax.swing.AbstractAction;
@@ -42,6 +44,7 @@ import javax.swing.ListSelectionModel;
 import javax.swing.RowFilter;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
+import javax.swing.SwingWorker;
 import javax.swing.border.CompoundBorder;
 import javax.swing.border.EmptyBorder;
 import javax.swing.border.LineBorder;
@@ -53,6 +56,7 @@ import javax.swing.table.TableRowSorter;
 
 import br.com.passwarriors.passguardian.controle.PassGuardianController;
 import br.com.passwarriors.passguardian.modelo.Senha;
+import br.com.passwarriors.passguardian.seguranca.VerificadorVazamentos;
 
 /**
  * Tela principal de gerenciamento de senhas.
@@ -62,6 +66,7 @@ public class PainelSenhas extends JPanel {
 
     private final PassGuardianController controller;
     private final Runnable aoFechar;
+    private final VerificadorVazamentos verificador = new VerificadorVazamentos();
 
     private final ModeloTabela modelo = new ModeloTabela();
     private final JTable tabela = new JTable(modelo);
@@ -78,6 +83,8 @@ public class PainelSenhas extends JPanel {
     private final JButton editar = EstiloSwing.secundario("Editar");
     private final JButton excluir = EstiloSwing.perigo("Excluir");
     private final JButton mostrar = EstiloSwing.secundario("Mostrar senha");
+    private final JButton verificarVazamento =
+            EstiloSwing.secundario("Verificar vazamento");
 
     private final CardLayout cartoesConteudo = new CardLayout();
     private final JPanel areaConteudo = new JPanel(cartoesConteudo);
@@ -88,6 +95,7 @@ public class PainelSenhas extends JPanel {
     private final JButton vazioBotao = EstiloSwing.primario("Adicionar senha");
 
     private boolean modoLimparBusca;
+    private boolean consultandoVazamento;
 
     public PainelSenhas(PassGuardianController controller, Runnable aoFechar) {
         this.controller = controller;
@@ -176,19 +184,22 @@ public class PainelSenhas extends JPanel {
     }
 
     private JPanel criarBarraFerramentas() {
-        busca.setPreferredSize(new Dimension(360, 40));
+        busca.setPreferredSize(new Dimension(280, 40));
         busca.setToolTipText("Filtre por serviço, login ou observação (Ctrl+F)");
 
         adicionar.setToolTipText("Adicionar senha (Ctrl+N)");
         editar.setToolTipText("Editar a senha selecionada (F2)");
         excluir.setToolTipText("Excluir a senha selecionada (Delete)");
         mostrar.setToolTipText("Mostrar a senha selecionada (Enter)");
+        verificarVazamento.setToolTipText(
+                "Verificar se a senha selecionada aparece em vazamentos públicos");
 
         JPanel acoes = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         acoes.setOpaque(false);
         acoes.add(adicionar);
         acoes.add(editar);
         acoes.add(mostrar);
+        acoes.add(verificarVazamento);
         acoes.add(excluir);
 
         JPanel barra = new JPanel(new BorderLayout(16, 0));
@@ -295,6 +306,7 @@ public class PainelSenhas extends JPanel {
         editar.addActionListener(e -> editar());
         excluir.addActionListener(e -> excluir());
         mostrar.addActionListener(e -> mostrarSenha());
+        verificarVazamento.addActionListener(e -> verificarVazamento());
 
         tabela.getSelectionModel().addListSelectionListener(e -> atualizarSelecao());
 
@@ -460,6 +472,127 @@ public class PainelSenhas extends JPanel {
         }
     }
 
+    private void verificarVazamento() {
+        Senha selecionada = selecionadaOuAviso();
+
+        if (selecionada == null) {
+            return;
+        }
+
+        boolean confirmado = EstiloSwing.confirmar(
+                this,
+                "Deseja verificar se a senha de \""
+                + selecionada.getServico() + "\" já foi vazada?\n\n"
+                + "A consulta usa k-anonymity: somente os 5 primeiros "
+                + "caracteres do hash SHA-1 são enviados à API Pwned "
+                + "Passwords. A senha não sai do seu computador.",
+                "Verificar vazamento"
+        );
+
+        if (!confirmado) {
+            return;
+        }
+
+        String senha;
+
+        try {
+            senha = controller.revelarSenha(selecionada.getId());
+        } catch (IllegalArgumentException e) {
+            EstiloSwing.info(this, e.getMessage());
+            return;
+        } catch (SQLException | GeneralSecurityException e) {
+            EstiloSwing.erro(this, "Erro ao ler a senha: " + e.getMessage());
+            return;
+        }
+
+        int id = selecionada.getId();
+        String servico = selecionada.getServico();
+
+        consultandoVazamento = true;
+        atualizarSelecao();
+        status.setText("Consultando o Pwned Passwords...");
+
+        new SwingWorker<Long, Void>() {
+            @Override
+            protected Long doInBackground() throws Exception {
+                return verificador.verificar(senha);
+            }
+
+            @Override
+            protected void done() {
+                consultandoVazamento = false;
+                atualizarSelecao();
+
+                try {
+                    long vazamentos = get();
+
+                    if (vazamentos > 0) {
+                        status.setText("Senha encontrada em vazamentos públicos.");
+                        boolean substituir = DialogoVazamento.perguntarSubstituicao(
+                                SwingUtilities.getWindowAncestor(PainelSenhas.this),
+                                servico,
+                                vazamentos
+                        );
+
+                        if (substituir) {
+                            substituirSenha(id);
+                        }
+
+                        return;
+                    }
+
+                    status.setText("Nenhum vazamento encontrado.");
+                    DialogoVazamento.mostrarSemVazamentos(
+                            SwingUtilities.getWindowAncestor(PainelSenhas.this),
+                            servico
+                    );
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    status.setText("Consulta de vazamento interrompida.");
+                } catch (CancellationException e) {
+                    status.setText("Consulta de vazamento cancelada.");
+                } catch (ExecutionException e) {
+                    Throwable causa = e.getCause();
+                    String detalhe = causa == null || causa.getMessage() == null
+                            ? "Tente novamente."
+                            : causa.getMessage();
+
+                    status.setText("Não foi possível verificar o vazamento.");
+                    EstiloSwing.erro(PainelSenhas.this,
+                            "Não foi possível consultar o Pwned Passwords.\n\n"
+                            + detalhe);
+                }
+            }
+        }.execute();
+    }
+
+    private void substituirSenha(int id) {
+        try {
+            String nova = controller.substituirSenhaPorAleatoria(id);
+
+            carregarDados();
+            selecionarPorId(id);
+            status.setText("Senha substituída por uma senha aleatória de "
+                    + nova.length() + " caracteres.");
+
+            Senha atualizada = controller.buscarSenha(id);
+
+            if (atualizada != null) {
+                new DialogoMostrarSenha(
+                        SwingUtilities.getWindowAncestor(this),
+                        atualizada,
+                        nova,
+                        "Senha substituída automaticamente. Atualize-a no serviço."
+                ).setVisible(true);
+            }
+        } catch (IllegalArgumentException e) {
+            EstiloSwing.info(this, e.getMessage());
+        } catch (SQLException | GeneralSecurityException e) {
+            EstiloSwing.erro(this,
+                    "Não foi possível substituir a senha: " + e.getMessage());
+        }
+    }
+
     private Senha getSelecionada() {
         int linha = tabela.getSelectedRow();
 
@@ -526,6 +659,7 @@ public class PainelSenhas extends JPanel {
         editar.setEnabled(temSelecao);
         excluir.setEnabled(temSelecao);
         mostrar.setEnabled(temSelecao);
+        verificarVazamento.setEnabled(temSelecao && !consultandoVazamento);
 
         if (temSelecao) {
             status.setText("Selecionada: " + selecionada.getServico()
@@ -533,7 +667,7 @@ public class PainelSenhas extends JPanel {
         } else if (modelo.getRowCount() == 0) {
             status.setText("Nenhuma senha cadastrada.");
         } else {
-            status.setText("Selecione uma senha para editar, excluir ou mostrar a senha.");
+            status.setText("Selecione uma senha para editar, excluir, mostrar ou verificar vazamento.");
         }
     }
 
@@ -602,12 +736,15 @@ public class PainelSenhas extends JPanel {
         JPopupMenu menu = new JPopupMenu();
         JMenuItem itemMostrar = new JMenuItem("Mostrar senha");
         itemMostrar.addActionListener(e -> mostrarSenha());
+        JMenuItem itemVerificar = new JMenuItem("Verificar vazamento");
+        itemVerificar.addActionListener(e -> verificarVazamento());
         JMenuItem itemEditar = new JMenuItem("Editar");
         itemEditar.addActionListener(e -> editar());
         JMenuItem itemExcluir = new JMenuItem("Excluir");
         itemExcluir.addActionListener(e -> excluir());
 
         menu.add(itemMostrar);
+        menu.add(itemVerificar);
         menu.add(itemEditar);
         menu.addSeparator();
         menu.add(itemExcluir);

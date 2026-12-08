@@ -20,10 +20,12 @@ import br.com.passwarriors.passguardian.dao.arquivo.ArquivoSenhas;
 /**
  * Decide onde o PassGuardian vai guardar os dados.
  *
- * <p>Primeiro verifica se o MySQL está disponível e na versão mínima.
+ * <p>A interface pergunta ao usuário se ele quer tentar o MySQL. Quando a
+ * conexão é autorizada, verifica se o servidor está disponível e na versão mínima.
  * Quando o banco ou as tabelas não existem, pede autorização para criá-los.
- * Se o MySQL não estiver disponível, for incompatível ou o usuário recusar a
- * criação, o programa passa a usar o arquivo {@code Senhas.txt}.</p>
+ * Se o usuário recusar a conexão ou a criação, o MySQL não estiver
+ * disponível ou for incompatível, o programa passa a usar o arquivo
+ * {@code Senhas.txt}.</p>
  */
 public final class InicializacaoPersistencia {
 
@@ -62,17 +64,39 @@ public final class InicializacaoPersistencia {
     }
 
     /**
+     * Prepara o armazenamento tentando o MySQL primeiro.
+     *
+     * <p>Mantido para chamadas antigas. Use a sobrecarga com
+     * {@code tentarMySQL} quando a interface já tiver perguntado ao
+     * usuário se ele quer conectar ao banco.</p>
+     */
+    public static Resultado preparar(Conexao conexao, Confirmador confirmador)
+            throws SQLException {
+
+        return preparar(conexao, confirmador, true);
+    }
+
+    /**
      * Prepara o armazenamento e devolve os repositórios prontos.
      *
      * @param conexao conexão configurada com o MySQL
      * @param confirmador callback que pergunta ao usuário se pode criar o
      *                    banco ou as tabelas ausentes
+     * @param tentarMySQL quando {@code false}, nem tenta a conexão e usa
+     *                    diretamente o arquivo {@code Senhas.txt}
      */
-    public static Resultado preparar(Conexao conexao, Confirmador confirmador)
+    public static Resultado preparar(Conexao conexao,
+                                     Confirmador confirmador,
+                                     boolean tentarMySQL)
             throws SQLException {
 
         Objects.requireNonNull(conexao, "conexao");
         Objects.requireNonNull(confirmador, "confirmador");
+
+        if (!tentarMySQL) {
+            return criarModoArquivo(
+                    "A conexão com o MySQL não foi realizada.");
+        }
 
         String problema = verificarMySQL(conexao);
 

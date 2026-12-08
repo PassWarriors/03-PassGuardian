@@ -29,6 +29,16 @@ public final class Criptografia {
     private static final int TAMANHO_IV = 12;
     private static final int TAMANHO_TAG = 128;
 
+    private static final char[] MAIUSCULAS =
+            "ABCDEFGHJKLMNPQRSTUVWXYZ".toCharArray();
+    private static final char[] MINUSCULAS =
+            "abcdefghijkmnopqrstuvwxyz".toCharArray();
+    private static final char[] DIGITOS =
+            "23456789".toCharArray();
+    private static final char[] SIMBOLOS =
+            "!@#$%&*()-_=+[]{};:,.?".toCharArray();
+    private static final char[] ALFABETO = criarAlfabeto();
+
     private Criptografia() {
     }
 
@@ -36,6 +46,44 @@ public final class Criptografia {
         byte[] salt = new byte[TAMANHO_SALT];
         RANDOM.nextBytes(salt);
         return Base64.getEncoder().encodeToString(salt);
+    }
+
+    /**
+     * Gera uma senha aleatória com o tamanho pedido.
+     *
+     * <p>Para tamanhos de quatro caracteres ou mais, a senha contém pelo
+     * menos uma letra maiúscula, uma minúscula, um dígito e um símbolo,
+     * garantindo que a substituição continue atendendo políticas comuns
+     * de complexidade.</p>
+     *
+     * @param tamanho quantidade de caracteres da senha
+     * @return senha gerada com {@link SecureRandom}
+     */
+    public static String gerarSenhaAleatoria(int tamanho) {
+        if (tamanho < 1) {
+            throw new IllegalArgumentException(
+                    "O tamanho da senha deve ser maior que zero.");
+        }
+
+        char[] senha = new char[tamanho];
+
+        if (tamanho >= 4) {
+            senha[0] = sortear(MAIUSCULAS);
+            senha[1] = sortear(MINUSCULAS);
+            senha[2] = sortear(DIGITOS);
+            senha[3] = sortear(SIMBOLOS);
+
+            for (int i = 4; i < tamanho; i++) {
+                senha[i] = sortear(ALFABETO);
+            }
+        } else {
+            for (int i = 0; i < tamanho; i++) {
+                senha[i] = sortear(ALFABETO);
+            }
+        }
+
+        embaralhar(senha);
+        return new String(senha);
     }
 
     public static String hashSenha(String senha, String saltBase64) throws GeneralSecurityException {
@@ -87,6 +135,27 @@ public final class Criptografia {
 
         byte[] textoClaro = cipher.doFinal(textoCifrado);
         return new String(textoClaro, StandardCharsets.UTF_8);
+    }
+
+    private static char[] criarAlfabeto() {
+        String todos = new String(MAIUSCULAS)
+                + new String(MINUSCULAS)
+                + new String(DIGITOS)
+                + new String(SIMBOLOS);
+        return todos.toCharArray();
+    }
+
+    private static char sortear(char[] conjunto) {
+        return conjunto[RANDOM.nextInt(conjunto.length)];
+    }
+
+    private static void embaralhar(char[] caracteres) {
+        for (int i = caracteres.length - 1; i > 0; i--) {
+            int j = RANDOM.nextInt(i + 1);
+            char temporario = caracteres[i];
+            caracteres[i] = caracteres[j];
+            caracteres[j] = temporario;
+        }
     }
 
     private static byte[] derivar(String senha, String saltBase64, int bits)

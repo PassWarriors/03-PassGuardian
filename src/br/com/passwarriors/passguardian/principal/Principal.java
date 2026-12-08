@@ -6,6 +6,7 @@ import java.util.Scanner;
 
 import br.com.passwarriors.passguardian.conexao.Conexao;
 import br.com.passwarriors.passguardian.controle.PassGuardianController;
+import br.com.passwarriors.passguardian.controle.PerfilLocal;
 import br.com.passwarriors.passguardian.persistencia.InicializacaoPersistencia;
 import br.com.passwarriors.passguardian.visao.PassGuardianView;
 
@@ -13,8 +14,9 @@ import br.com.passwarriors.passguardian.visao.PassGuardianView;
  * Ponto de entrada do PassGuardian no terminal.
  *
  * <p>O sistema abre diretamente no cofre usando a sessão local; não há
- * tela de login neste módulo. Se o MySQL não estiver disponível, o
- * programa passa a usar o arquivo {@code Senhas.txt}.</p>
+ * tela de login neste módulo. O programa pergunta se deve conectar ao
+ * MySQL e, se a conexão não for feita, usa o arquivo {@code Senhas.txt}.
+ * No modo arquivo, um perfil novo pede um nome de usuário local.</p>
  */
 public class Principal {
 
@@ -25,10 +27,13 @@ public class Principal {
         PassGuardianController controller = null;
 
         try {
+            boolean tentarMySQL = view.confirmarConexaoSgbd();
+
             InicializacaoPersistencia.Resultado armazenamento =
                     InicializacaoPersistencia.preparar(
                             conexao,
-                            view::confirmarCriacaoArmazenamento
+                            view::confirmarCriacaoArmazenamento,
+                            tentarMySQL
                     );
 
             if (armazenamento.aviso() != null) {
@@ -47,7 +52,14 @@ public class Principal {
                     armazenamento.usuarios(),
                     armazenamento.senhas()
             );
-            controller.abrirSessaoLocal();
+
+            if (armazenamento.usarArquivo()) {
+                PerfilLocal perfil = controller.selecionarPerfilLocal(
+                        view::perguntarNomeUsuario);
+                controller.abrirSessaoLocal(perfil);
+            } else {
+                controller.abrirSessaoLocal();
+            }
 
             view.setController(controller);
             view.iniciar();
