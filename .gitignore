@@ -12,6 +12,10 @@ out/
 *.bak
 *.orig
 
+# Exemplos e mockups locais
+.exemplo/
+.exemplos
+
 # Configurações locais de IDE
 .settings/
 .idea/
