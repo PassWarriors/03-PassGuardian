@@ -26,12 +26,10 @@ public class UsuarioDAO implements UsuarioRepositorio {
     }
 
     public boolean adicionar(Usuario usuario) throws SQLException {
-        String sql = """
-                INSERT INTO tbUsuario
-                    (nome, email, senha_hash, salt_autenticacao, salt_criptografia)
-                VALUES
-                    (?, ?, ?, ?, ?)
-                """;
+        String sql = "INSERT INTO tbUsuario\n"
+                + "    (nome, email, senha_hash, salt_autenticacao, salt_criptografia)\n"
+                + "VALUES\n"
+                + "    (?, ?, ?, ?, ?)";
 
         try (Connection conn = obterConexao();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
@@ -47,12 +45,10 @@ public class UsuarioDAO implements UsuarioRepositorio {
     }
 
     public Usuario buscarPorEmail(String email) throws SQLException {
-        String sql = """
-                SELECT id, nome, email, senha_hash,
-                       salt_autenticacao, salt_criptografia
-                FROM tbUsuario
-                WHERE email = ?
-                """;
+        String sql = "SELECT id, nome, email, senha_hash,\n"
+                + "       salt_autenticacao, salt_criptografia\n"
+                + "FROM tbUsuario\n"
+                + "WHERE email = ?";
 
         try (Connection conn = obterConexao();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
@@ -78,12 +74,10 @@ public class UsuarioDAO implements UsuarioRepositorio {
 
     @Override
     public List<Usuario> listarUsuarios() throws SQLException {
-        String sql = """
-                SELECT id, nome, email, senha_hash,
-                       salt_autenticacao, salt_criptografia
-                FROM tbUsuario
-                ORDER BY nome, email
-                """;
+        String sql = "SELECT id, nome, email, senha_hash,\n"
+                + "       salt_autenticacao, salt_criptografia\n"
+                + "FROM tbUsuario\n"
+                + "ORDER BY nome, email";
 
         List<Usuario> usuarios = new ArrayList<>();
 

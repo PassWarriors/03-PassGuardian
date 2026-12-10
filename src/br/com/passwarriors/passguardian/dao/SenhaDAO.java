@@ -29,12 +29,10 @@ public class SenhaDAO implements SenhaRepositorio {
     }
 
     public boolean adicionar(Senha senha) throws SQLException {
-        String sql = """
-                INSERT INTO tbSenha
-                    (usuario_id, servico, login, senha_cifrada, iv, observacoes)
-                VALUES
-                    (?, ?, ?, ?, ?, ?)
-                """;
+        String sql = "INSERT INTO tbSenha\n"
+                + "    (usuario_id, servico, login, senha_cifrada, iv, observacoes)\n"
+                + "VALUES\n"
+                + "    (?, ?, ?, ?, ?, ?)";
 
         try (Connection conn = obterConexao();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
@@ -51,12 +49,10 @@ public class SenhaDAO implements SenhaRepositorio {
     }
 
     public List<Senha> listarPorUsuario(int usuarioId) throws SQLException {
-        String sql = """
-                SELECT id, usuario_id, servico, login, senha_cifrada, iv, observacoes
-                FROM tbSenha
-                WHERE usuario_id = ?
-                ORDER BY servico, id
-                """;
+        String sql = "SELECT id, usuario_id, servico, login, senha_cifrada, iv, observacoes\n"
+                + "FROM tbSenha\n"
+                + "WHERE usuario_id = ?\n"
+                + "ORDER BY servico, id";
 
         List<Senha> senhas = new ArrayList<>();
 
@@ -76,13 +72,11 @@ public class SenhaDAO implements SenhaRepositorio {
     }
 
     public List<Senha> buscarPorServico(int usuarioId, String termo) throws SQLException {
-        String sql = """
-                SELECT id, usuario_id, servico, login, senha_cifrada, iv, observacoes
-                FROM tbSenha
-                WHERE usuario_id = ?
-                  AND servico LIKE ?
-                ORDER BY servico, id
-                """;
+        String sql = "SELECT id, usuario_id, servico, login, senha_cifrada, iv, observacoes\n"
+                + "FROM tbSenha\n"
+                + "WHERE usuario_id = ?\n"
+                + "  AND servico LIKE ?\n"
+                + "ORDER BY servico, id";
 
         List<Senha> senhas = new ArrayList<>();
 
@@ -103,12 +97,10 @@ public class SenhaDAO implements SenhaRepositorio {
     }
 
     public Senha buscarPorId(int id, int usuarioId) throws SQLException {
-        String sql = """
-                SELECT id, usuario_id, servico, login, senha_cifrada, iv, observacoes
-                FROM tbSenha
-                WHERE id = ?
-                  AND usuario_id = ?
-                """;
+        String sql = "SELECT id, usuario_id, servico, login, senha_cifrada, iv, observacoes\n"
+                + "FROM tbSenha\n"
+                + "WHERE id = ?\n"
+                + "  AND usuario_id = ?";
 
         try (Connection conn = obterConexao();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
@@ -127,16 +119,14 @@ public class SenhaDAO implements SenhaRepositorio {
     }
 
     public boolean atualizar(Senha senha) throws SQLException {
-        String sql = """
-                UPDATE tbSenha
-                SET servico = ?,
-                    login = ?,
-                    senha_cifrada = ?,
-                    iv = ?,
-                    observacoes = ?
-                WHERE id = ?
-                  AND usuario_id = ?
-                """;
+        String sql = "UPDATE tbSenha\n"
+                + "SET servico = ?,\n"
+                + "    login = ?,\n"
+                + "    senha_cifrada = ?,\n"
+                + "    iv = ?,\n"
+                + "    observacoes = ?\n"
+                + "WHERE id = ?\n"
+                + "  AND usuario_id = ?";
 
         try (Connection conn = obterConexao();
              PreparedStatement stmt = conn.prepareStatement(sql)) {

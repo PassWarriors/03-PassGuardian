@@ -70,7 +70,7 @@ public class PassGuardianView {
     public String perguntarNomeUsuario(String mensagem, String valorPadrao) {
         System.out.println();
         String valor = lerTexto(mensagem + " [" + valorPadrao + "]: ");
-        return valor.isBlank() ? valorPadrao : valor;
+        return valor.trim().isEmpty() ? valorPadrao : valor;
     }
 
     private void mostrarInicializacao() {
@@ -101,16 +101,29 @@ public class PassGuardianView {
             }
 
             switch (opcao) {
-                case 1 -> executarAdicionarSenha();
-                case 2 -> executarListagem();
-                case 3 -> executarPesquisa();
-                case 4 -> executarAtualizacao();
-                case 5 -> executarExclusao();
-                case 6 -> executarRevelacao();
-                case 7 -> {
+                case 1:
+                    executarAdicionarSenha();
+                    break;
+                case 2:
+                    executarListagem();
+                    break;
+                case 3:
+                    executarPesquisa();
+                    break;
+                case 4:
+                    executarAtualizacao();
+                    break;
+                case 5:
+                    executarExclusao();
+                    break;
+                case 6:
+                    executarRevelacao();
+                    break;
+                case 7:
                     return;
-                }
-                default -> mostrarMensagem("Opção inválida!");
+                default:
+                    mostrarMensagem("Opção inválida!");
+                    break;
             }
 
         } while (true);
@@ -270,7 +283,7 @@ public class PassGuardianView {
             System.out.println("Login: " + senha.getLogin());
             System.out.println("Senha: ********");
 
-            if (senha.getObservacoes() != null && !senha.getObservacoes().isBlank()) {
+            if (senha.getObservacoes() != null && !senha.getObservacoes().trim().isEmpty()) {
                 System.out.println("Observações: " + senha.getObservacoes());
             }
 

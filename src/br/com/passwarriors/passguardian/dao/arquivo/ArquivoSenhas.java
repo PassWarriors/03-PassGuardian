@@ -20,6 +20,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import br.com.passwarriors.passguardian.dao.SenhaRepositorio;
 import br.com.passwarriors.passguardian.dao.UsuarioRepositorio;
@@ -61,11 +62,11 @@ public final class ArquivoSenhas implements UsuarioRepositorio, SenhaRepositorio
     public static Path caminhoPadrao() {
         String configurado = System.getProperty(VARIAVEL_CAMINHO);
 
-        if (configurado == null || configurado.isBlank()) {
+        if (configurado == null || configurado.trim().isEmpty()) {
             configurado = System.getenv(VARIAVEL_CAMINHO);
         }
 
-        return configurado == null || configurado.isBlank()
+        return configurado == null || configurado.trim().isEmpty()
                 ? Paths.get(NOME_ARQUIVO)
                 : Paths.get(configurado);
     }
@@ -86,18 +87,16 @@ public final class ArquivoSenhas implements UsuarioRepositorio, SenhaRepositorio
 
             if (!Files.exists(caminho)) {
                 Files.createDirectories(caminho.getParent());
-                Files.writeString(
+                Files.write(
                         caminho,
-                        cabecalho(),
-                        StandardCharsets.UTF_8,
+                        cabecalho().getBytes(StandardCharsets.UTF_8),
                         StandardOpenOption.CREATE_NEW,
                         StandardOpenOption.WRITE
                 );
             } else if (Files.size(caminho) == 0) {
-                Files.writeString(
+                Files.write(
                         caminho,
-                        cabecalho(),
-                        StandardCharsets.UTF_8,
+                        cabecalho().getBytes(StandardCharsets.UTF_8),
                         StandardOpenOption.TRUNCATE_EXISTING,
                         StandardOpenOption.WRITE
                 );
@@ -176,7 +175,7 @@ public final class ArquivoSenhas implements UsuarioRepositorio, SenhaRepositorio
     public synchronized List<Senha> listarPorUsuario(int usuarioId) throws SQLException {
         List<Senha> senhas = ler().senhas.stream()
                 .filter(senha -> senha.getUsuarioId() == usuarioId)
-                .toList();
+                .collect(Collectors.toList());
 
         return ordenar(senhas);
     }
@@ -189,7 +188,7 @@ public final class ArquivoSenhas implements UsuarioRepositorio, SenhaRepositorio
         List<Senha> senhas = ler().senhas.stream()
                 .filter(senha -> senha.getUsuarioId() == usuarioId)
                 .filter(senha -> normalizar(senha.getServico()).contains(alvo))
-                .toList();
+                .collect(Collectors.toList());
 
         return ordenar(senhas);
     }
@@ -249,7 +248,7 @@ public final class ArquivoSenhas implements UsuarioRepositorio, SenhaRepositorio
 
             while ((linha = leitor.readLine()) != null) {
                 numeroLinha++;
-                String conteudo = linha.strip();
+                String conteudo = linha.trim();
 
                 if (conteudo.isEmpty() || conteudo.startsWith("#")) {
                     continue;
@@ -258,7 +257,7 @@ public final class ArquivoSenhas implements UsuarioRepositorio, SenhaRepositorio
                 String[] campos = conteudo.split(SEPARADOR, -1);
 
                 switch (campos[0]) {
-                    case TIPO_VERSAO -> {
+                    case TIPO_VERSAO:
                         if (campos.length != 2) {
                             throw arquivoInvalido(numeroLinha,
                                     "o cabeçalho deve ter dois campos");
@@ -275,13 +274,16 @@ public final class ArquivoSenhas implements UsuarioRepositorio, SenhaRepositorio
                         }
 
                         versaoLida = true;
-                    }
-                    case TIPO_USUARIO -> estado.usuarios.add(
-                            lerUsuario(campos, numeroLinha));
-                    case TIPO_SENHA -> estado.senhas.add(
-                            lerSenha(campos, numeroLinha));
-                    default -> throw arquivoInvalido(numeroLinha,
-                            "tipo de registro desconhecido: " + campos[0]);
+                        break;
+                    case TIPO_USUARIO:
+                        estado.usuarios.add(lerUsuario(campos, numeroLinha));
+                        break;
+                    case TIPO_SENHA:
+                        estado.senhas.add(lerSenha(campos, numeroLinha));
+                        break;
+                    default:
+                        throw arquivoInvalido(numeroLinha,
+                                "tipo de registro desconhecido: " + campos[0]);
                 }
             }
         } catch (IOException e) {
@@ -364,10 +366,9 @@ public final class ArquivoSenhas implements UsuarioRepositorio, SenhaRepositorio
                 caminho.getFileName().toString() + ".tmp");
 
         try {
-            Files.writeString(
+            Files.write(
                     temporario,
-                    conteudo.toString(),
-                    StandardCharsets.UTF_8,
+                    conteudo.toString().getBytes(StandardCharsets.UTF_8),
                     StandardOpenOption.CREATE,
                     StandardOpenOption.TRUNCATE_EXISTING,
                     StandardOpenOption.WRITE
@@ -479,15 +480,13 @@ public final class ArquivoSenhas implements UsuarioRepositorio, SenhaRepositorio
     }
 
     private static String cabecalho() {
-        return """
-                # PassGuardian - cofre local (pseudo-tabela)
-                # Versao: 1
-                # TIPO|campos. Textos em Base64 (UTF-8).
-                # USUARIO|id|nome|email|senhaHash|saltAutenticacao|saltCriptografia
-                # SENHA|id|usuarioId|servico|login|senhaCifrada|iv|observacoes
-                # Nao edite este arquivo enquanto o PassGuardian estiver aberto.
-                PG|1
-                """;
+        return "# PassGuardian - cofre local (pseudo-tabela)\n"
+                + "# Versao: 1\n"
+                + "# TIPO|campos. Textos em Base64 (UTF-8).\n"
+                + "# USUARIO|id|nome|email|senhaHash|saltAutenticacao|saltCriptografia\n"
+                + "# SENHA|id|usuarioId|servico|login|senhaCifrada|iv|observacoes\n"
+                + "# Nao edite este arquivo enquanto o PassGuardian estiver aberto.\n"
+                + "PG|1\n";
     }
 
     private void restringirPermissoes(Path alvo) {

@@ -7,5 +7,21 @@ package br.com.passwarriors.passguardian.controle;
  * exibido na interface. No modo {@code Senhas.txt}, o nome escolhido na
  * primeira abertura vira o identificador do perfil.</p>
  */
-public record PerfilLocal(String email, String nome) {
+public final class PerfilLocal {
+
+    private final String email;
+    private final String nome;
+
+    public PerfilLocal(String email, String nome) {
+        this.email = email;
+        this.nome = nome;
+    }
+
+    public String email() {
+        return email;
+    }
+
+    public String nome() {
+        return nome;
+    }
 }

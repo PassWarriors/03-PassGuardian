@@ -143,7 +143,7 @@ public class PassGuardianController {
                 "Escolha um nome de usuário para o cofre local:",
                 SessaoLocal.email());
 
-        if (nome == null || nome.isBlank()) {
+        if (nome == null || nome.trim().isEmpty()) {
             nome = SessaoLocal.email();
         }
 
@@ -221,15 +221,15 @@ public class PassGuardianController {
             throw new IllegalArgumentException("Senha não encontrada.");
         }
 
-        if (servico != null && !servico.isBlank()) {
+        if (servico != null && !servico.trim().isEmpty()) {
             atual.setServico(servico.trim());
         }
 
-        if (login != null && !login.isBlank()) {
+        if (login != null && !login.trim().isEmpty()) {
             atual.setLogin(login.trim());
         }
 
-        if (observacoes != null && !observacoes.isBlank()) {
+        if (observacoes != null && !observacoes.trim().isEmpty()) {
             atual.setObservacoes(observacoes.trim());
         }
 
@@ -338,7 +338,7 @@ public class PassGuardianController {
 
         String saltAutenticacao = Criptografia.gerarSalt();
         String saltCriptografia = Criptografia.gerarSalt();
-        String nomeExibicao = nome == null || nome.isBlank()
+        String nomeExibicao = nome == null || nome.trim().isEmpty()
                 ? SessaoLocal.nome()
                 : nome.trim();
 
@@ -370,7 +370,7 @@ public class PassGuardianController {
     }
 
     private String textoObrigatorio(String valor, String mensagem) {
-        if (valor == null || valor.isBlank()) {
+        if (valor == null || valor.trim().isEmpty()) {
             throw new IllegalArgumentException(mensagem);
         }
         return valor.trim();

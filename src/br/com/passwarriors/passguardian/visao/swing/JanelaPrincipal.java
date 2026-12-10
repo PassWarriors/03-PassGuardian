@@ -28,9 +28,10 @@ public class JanelaPrincipal extends JFrame {
 
         setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
         setIconImage(EstiloSwing.criarImagemIcone());
-        setMinimumSize(new Dimension(940, 620));
-        setSize(1040, 700);
+        setMinimumSize(new Dimension(980, 640));
+        setSize(1160, 740);
         setLocationRelativeTo(null);
+        getContentPane().setBackground(EstiloSwing.FUNDO);
 
         painelSenhas = new PainelSenhas(controller, this::fecharAplicacao);
         painelSenhas.definirUsuario(controller.getNomeUsuario());

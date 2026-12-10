@@ -180,6 +180,22 @@ public final class Criptografia {
     /**
      * Texto cifrado e IV, ambos em Base64.
      */
-    public record TextoCifrado(String texto, String iv) {
+    public static final class TextoCifrado {
+
+        private final String texto;
+        private final String iv;
+
+        public TextoCifrado(String texto, String iv) {
+            this.texto = texto;
+            this.iv = iv;
+        }
+
+        public String texto() {
+            return texto;
+        }
+
+        public String iv() {
+            return iv;
+        }
     }
 }

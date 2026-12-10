@@ -1,10 +1,10 @@
 # PassGuardian
 
-Gerenciador de senhas em **Java 21**, **MySQL 8** e **criptografia AES-GCM**, com interface **Swing** e **modo terminal**. Na abertura, o programa pergunta se você quer conectar ao MySQL. Se a conexão não for feita, ele continua funcionando com um arquivo local chamado **`Senhas.txt`**.
+Gerenciador de senhas em **Java 8**, **MySQL 8** e **criptografia AES-GCM**, com interface **Swing** e **modo terminal**. Na abertura, o programa pergunta se você quer conectar ao MySQL. Se a conexão não for feita, ele continua funcionando com um arquivo local chamado **`Senhas.txt`**.
 
 A autenticação de usuários fica em outro repositório. Este módulo **não exibe tela de login**: ele abre diretamente no cofre usando uma sessão local configurável. A interface Swing também consulta a API gratuita **Pwned Passwords** para avisar quando uma senha já apareceu em vazamentos públicos. A versão completa anterior (cofres, categorias, HIBP de e-mails, Argon2id, KEK/DEK e 99 testes) continua no histórico do Git.
 
-**Versão atual:** 1.6.0 — 2026-12-08
+**Versão atual:** 1.7.0 — 2026-12-09
 
 ## Funcionalidades
 
@@ -22,8 +22,9 @@ A autenticação de usuários fica em outro repositório. Este módulo **não ex
 - Adicionar, listar, pesquisar, alterar e excluir senhas.
 - Reajustar o `AUTO_INCREMENT` ao excluir, reutilizando o ID da senha removida quando ela era a de maior ID.
 - Mostrar uma senha sob demanda.
-- Copiar a senha revelada e limpar a área de transferência após 30 segundos.
-- Interface Swing com busca instantânea, atalhos e menu de contexto.
+- Copiar a senha e limpar a área de transferência após 30 segundos.
+- Interface Swing em layout mestre-detalhe, com a lista de senhas à esquerda, os detalhes da senha selecionada à direita, busca instantânea, atalhos e menu de contexto.
+- Diálogos próprios e ícones vetoriais desenhados pela aplicação, sem dependências externas de tema.
 - Manter o modo terminal original funcionando.
 - Criptografar as senhas com AES-256-GCM nos dois modos de armazenamento.
 - Guardar apenas o hash da senha local para validar o perfil.
@@ -32,7 +33,7 @@ A autenticação de usuários fica em outro repositório. Este módulo **não ex
 
 | Item | Uso |
 |---|---|
-| Java | 21 |
+| Java | 8 (8u161 ou superior) |
 | Banco | MySQL 8.0 ou superior |
 | Alternativa | Arquivo local `Senhas.txt` |
 | Persistência | JDBC puro com `PreparedStatement` ou repositório de arquivo |
@@ -40,9 +41,12 @@ A autenticação de usuários fica em outro repositório. Este módulo **não ex
 | Verificação de vazamentos | API Pwned Passwords (Have I Been Pwned), gratuita, com k-anonymity |
 | Autenticação | Externa, em outro repositório; este módulo usa sessão local |
 | Interface | Swing (Nimbus) e terminal |
-| Build | `javac` + scripts `build.sh`, `run.sh` e `run-swing.sh`; projeto Java SE com Ant no NetBeans |
+| Build | `javac` + scripts `build.sh`, `test.sh`, `run.sh` e `run-swing.sh`; projeto Java SE com Ant no NetBeans |
+| Testes | `./test.sh` (teste de fumaça sem dependências externas) |
 
 Sem Maven, Spring, Hibernate ou JPA. A interface gráfica usa apenas a biblioteca padrão do JDK.
+
+O código-fonte usa apenas recursos e APIs do Java 8. Quando o JDK instalado é mais novo, o `build.sh` compila com `--release 8` para garantir compatibilidade; com o próprio JDK 8, usa `-source 1.8 -target 1.8`. O Java 8u161 ou superior já traz as políticas de força ilimitada necessárias para o AES-256.
 
 ## Estrutura
 
@@ -51,6 +55,7 @@ Sem Maven, Spring, Hibernate ou JPA. A interface gráfica usa apenas a bibliotec
 ├── .classpath
 ├── .project
 ├── build.sh
+├── test.sh
 ├── run.sh
 ├── run-swing.sh
 ├── build.xml
@@ -63,6 +68,8 @@ Sem Maven, Spring, Hibernate ou JPA. A interface gráfica usa apenas a bibliotec
 │   └── mysql-connector-j-8.4.0.jar
 ├── scripts/
 │   └── mysql-isolado.sh
+├── test/br/com/passwarriors/passguardian/
+│   └── TesteFumaca.java
 └── src/br/com/passwarriors/passguardian/
     ├── principal/
     │   ├── Principal.java              # entrada do console
@@ -90,6 +97,9 @@ Sem Maven, Spring, Hibernate ou JPA. A interface gráfica usa apenas a bibliotec
     ├── visao/PassGuardianView.java
     └── visao/swing/
         ├── EstiloSwing.java
+        ├── Icones.java
+        ├── DialogoMensagem.java
+        ├── DialogoEntrada.java
         ├── DialogoSenha.java
         ├── DialogoMostrarSenha.java
         ├── DialogoVazamento.java
@@ -97,7 +107,7 @@ Sem Maven, Spring, Hibernate ou JPA. A interface gráfica usa apenas a bibliotec
         └── JanelaPrincipal.java
 ```
 
-São 24 classes: 18 de núcleo/entrada e 6 da interface Swing.
+São 27 classes: 18 de núcleo/entrada e 9 da interface Swing.
 
 ## Armazenamento
 
@@ -243,6 +253,14 @@ Sem MySQL, ou se você recusar a conexão na pergunta inicial, a interface ofere
 
 O terminal também pergunta se deve conectar ao MySQL, pede o nome de usuário local quando necessário e abre direto no menu de senhas.
 
+### Testes
+
+```bash
+./test.sh
+```
+
+O script compila o projeto e executa os testes de fumaça de criptografia, persistência em `Senhas.txt` e inicialização no modo arquivo. Os testes não usam JUnit nem dependências externas e também rodam com Java 8.
+
 ### Pelo Apache NetBeans
 
 O projeto já vem com a configuração nativa de projeto **Java SE com Ant** (`nbproject/`), biblioteca MySQL e classe principal configuradas.
@@ -274,12 +292,12 @@ O projeto já contém `.project` e `.classpath`. Use **File > Import > Existing 
 
 1. Abra a aplicação com `./run-swing.sh` ou pelo NetBeans.
 2. Responda se deseja conectar ao MySQL. Se recusar ou não houver conexão, escolha o nome de usuário do cofre local e use o modo `Senhas.txt`.
-3. Clique em **Adicionar** e informe serviço, login e senha.
+3. Clique em **Nova senha** e informe serviço, login e senha. O formulário também gera uma senha forte quando necessário.
 4. Use a busca para filtrar por serviço, login ou observação.
-5. Selecione uma linha e use **Mostrar senha**, **Verificar vazamento**, **Editar** ou **Excluir**.
+5. Selecione uma senha na lista: os detalhes aparecem à direita, com botões para copiar o login, mostrar ou copiar a senha, editar, verificar vazamento e excluir.
 6. Se a verificação encontrar a senha em vazamentos, escolha **Substituir senha**. A nova senha será exibida para você copiar e atualizar no serviço.
 
-Atalhos: `Ctrl+N` adiciona, `Ctrl+F` foca a busca, `F2` edita, `Enter` mostra a senha e `Delete` exclui. O menu de contexto (clique direito) também oferece **Verificar vazamento**.
+Atalhos: `Ctrl+N` adiciona, `Ctrl+F` foca a busca, `F2` edita, `Enter` mostra ou oculta a senha, `Delete` exclui, as setas `↑`/`↓` navegam pela lista e `Esc` limpa a busca. O menu de contexto (clique direito) também oferece **Verificar vazamento**.
 
 No terminal, use o menu numérico para adicionar, listar, pesquisar, alterar, excluir ou mostrar senhas.
 
@@ -287,9 +305,9 @@ No terminal, use o menu numérico para adicionar, listar, pesquisar, alterar, ex
 
 Na interface Swing, selecione uma senha e clique em **Verificar vazamento**. O programa pergunta se você quer consultar a base pública **Pwned Passwords**. Se você confirmar:
 
-- quando a senha aparece na base, o programa mostra um **!** grande, o número de ocorrências e pergunta se deseja substituir;
+- quando a senha aparece na base, o programa mostra um alerta vermelho, o número de ocorrências e pergunta se deseja substituir;
 - quando você aceita substituir, ele gera uma nova senha aleatória com a **mesma quantidade de caracteres**, guarda a versão cifrada e exibe a nova senha uma única vez para cópia;
-- quando a senha não aparece, mostra um confere grande e a mensagem **“Não detectamos vazamentos atrelados a esta senha.”**
+- quando a senha não aparece, mostra uma confirmação verde e a mensagem **“Não detectamos vazamentos atrelados a esta senha.”**
 
 A consulta usa **k-anonymity**: o PassGuardian calcula o SHA-1 da senha localmente e envia somente os 5 primeiros caracteres do hash para `https://api.pwnedpasswords.com/range/...`. A senha completa não sai do computador. O cabeçalho `Add-Padding` também é enviado para que o tamanho da resposta não revele qual prefixo foi consultado.
 
@@ -306,7 +324,7 @@ A nova senha é gerada com `SecureRandom`. Para tamanhos de quatro caracteres ou
 - Cada senha usa AES-GCM com IV aleatório de 12 bytes e tag de 128 bits.
 - No MySQL, as consultas de senhas sempre incluem o `usuario_id`, mantendo o vínculo com o perfil local.
 - No modo `Senhas.txt`, o arquivo guarda os mesmos dados cifrados e recebe permissão restrita quando possível.
-- Na interface Swing, as senhas aparecem mascaradas por padrão. O botão **Mostrar** é uma ação explícita.
+- Na interface Swing, as senhas aparecem mascaradas por padrão. O ícone de olho revela a senha por 20 segundos e depois a oculta novamente.
 - A verificação de vazamento não envia a senha: somente os 5 primeiros caracteres do SHA-1 são consultados, com k-anonymity e padding na resposta.
 - A substituição usa `SecureRandom` e mantém o tamanho original. A nova senha é exibida uma vez e guardada apenas na forma cifrada.
 - Ao copiar uma senha, a área de transferência é limpa após 30 segundos caso ainda contenha o valor copiado.
@@ -317,6 +335,7 @@ A nova senha é gerada com `SecureRandom`. Para tamanhos de quatro caracteres ou
 
 | Versão | Data | Mudança |
 |---|---|---|
+| 1.7.0 | 2026-12-09 | Redesenha a interface Swing em layout mestre-detalhe, com busca instantânea, diálogos próprios, ícones vetoriais e ações junto da senha selecionada. |
 | 1.6.0 | 2026-12-08 | Adiciona a verificação de vazamentos pela API Pwned Passwords, com k-anonymity, aviso visual e substituição por uma senha aleatória de mesmo tamanho. |
 | 1.5.0 | 2026-12-08 | Pergunta na abertura se o usuário quer conectar ao MySQL e, no modo `Senhas.txt`, permite escolher o nome de usuário do perfil local quando ainda não existe perfil. |
 | 1.4.0 | 2026-12-06 | Verifica a versão do MySQL, pergunta antes de criar banco/tabelas, migra `tbCredencial` para `tbSenha` e adiciona o modo `Senhas.txt` com CRUD completo e criptografia. |

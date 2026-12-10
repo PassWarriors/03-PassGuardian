@@ -3,7 +3,6 @@ package br.com.passwarriors.passguardian.principal;
 import java.security.GeneralSecurityException;
 import java.sql.SQLException;
 
-import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 
 import br.com.passwarriors.passguardian.conexao.Conexao;
@@ -79,51 +78,38 @@ public final class PrincipalSwing {
             mostrarErroArmazenamento(e);
             System.exit(1);
         } catch (GeneralSecurityException e) {
-            JOptionPane.showMessageDialog(
+            EstiloSwing.erro(
                     null,
                     "Não foi possível preparar a chave do cofre.\n\n"
-                    + "Detalhe: " + e.getMessage(),
-                    "PassGuardian",
-                    JOptionPane.ERROR_MESSAGE
+                    + "Detalhe: " + e.getMessage()
             );
             System.exit(1);
         } catch (IllegalArgumentException e) {
-            JOptionPane.showMessageDialog(
+            EstiloSwing.erro(
                     null,
                     e.getMessage() + "\n\n"
                     + "Perfil padrão: root / toor.\n"
                     + "A senha local vem de PASSGUARDIAN_SENHA. No modo "
                     + "Senhas.txt, o nome de usuário escolhido identifica "
                     + "o perfil; no MySQL, use PASSGUARDIAN_EMAIL e "
-                    + "PASSGUARDIAN_NOME para outro perfil.",
-                    "PassGuardian",
-                    JOptionPane.ERROR_MESSAGE
+                    + "PASSGUARDIAN_NOME para outro perfil."
             );
             System.exit(1);
         }
     }
 
     private static String perguntarNomeUsuario(String mensagem, String valorPadrao) {
-        String nome = (String) JOptionPane.showInputDialog(
-                null,
-                mensagem,
-                "PassGuardian",
-                JOptionPane.QUESTION_MESSAGE,
-                null,
-                null,
-                valorPadrao
-        );
+        String nome = EstiloSwing.solicitarTexto(
+                null, mensagem, "PassGuardian", valorPadrao);
 
-        return nome == null || nome.isBlank() ? valorPadrao : nome.trim();
+        return nome == null || nome.trim().isEmpty() ? valorPadrao : nome.trim();
     }
 
     private static void mostrarErroArmazenamento(SQLException e) {
-        JOptionPane.showMessageDialog(
+        EstiloSwing.erro(
                 null,
                 "Não foi possível preparar o armazenamento local.\n\n"
-                + "Detalhe: " + e.getMessage(),
-                "PassGuardian",
-                JOptionPane.ERROR_MESSAGE
+                + "Detalhe: " + e.getMessage()
         );
     }
 }

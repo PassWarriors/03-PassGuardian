@@ -47,15 +47,37 @@ public final class InicializacaoPersistencia {
         ARQUIVO
     }
 
-    public record Resultado(Modo modo,
-                            UsuarioRepositorio usuarios,
-                            SenhaRepositorio senhas,
-                            String aviso) {
+    public static final class Resultado {
 
-        public Resultado {
-            Objects.requireNonNull(modo, "modo");
-            Objects.requireNonNull(usuarios, "usuarios");
-            Objects.requireNonNull(senhas, "senhas");
+        private final Modo modo;
+        private final UsuarioRepositorio usuarios;
+        private final SenhaRepositorio senhas;
+        private final String aviso;
+
+        public Resultado(Modo modo,
+                         UsuarioRepositorio usuarios,
+                         SenhaRepositorio senhas,
+                         String aviso) {
+            this.modo = Objects.requireNonNull(modo, "modo");
+            this.usuarios = Objects.requireNonNull(usuarios, "usuarios");
+            this.senhas = Objects.requireNonNull(senhas, "senhas");
+            this.aviso = aviso;
+        }
+
+        public Modo modo() {
+            return modo;
+        }
+
+        public UsuarioRepositorio usuarios() {
+            return usuarios;
+        }
+
+        public SenhaRepositorio senhas() {
+            return senhas;
+        }
+
+        public String aviso() {
+            return aviso;
         }
 
         public boolean usarArquivo() {
@@ -270,7 +292,7 @@ public final class InicializacaoPersistencia {
         String acao = existia
                 ? "será usado o arquivo"
                 : "será criado um arquivo";
-        String aviso = motivo.strip()
+        String aviso = motivo.trim()
                 + "\n\nPara um bom funcionamento, " + acao + " chamado "
                 + ArquivoSenhas.NOME_ARQUIVO
                 + ", onde os dados serão guardados como uma pseudo-tabela."

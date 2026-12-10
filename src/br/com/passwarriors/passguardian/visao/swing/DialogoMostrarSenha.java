@@ -6,6 +6,9 @@ import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
 import java.awt.Toolkit;
 import java.awt.Window;
 import java.awt.datatransfer.Clipboard;
@@ -13,12 +16,14 @@ import java.awt.datatransfer.DataFlavor;
 import java.awt.datatransfer.StringSelection;
 import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 
 import javax.swing.AbstractAction;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
+import javax.swing.Icon;
 import javax.swing.JButton;
-import javax.swing.JCheckBox;
 import javax.swing.JComponent;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
@@ -26,57 +31,41 @@ import javax.swing.JPanel;
 import javax.swing.JPasswordField;
 import javax.swing.KeyStroke;
 import javax.swing.Timer;
-import javax.swing.border.CompoundBorder;
 import javax.swing.border.EmptyBorder;
-import javax.swing.border.LineBorder;
 
 import br.com.passwarriors.passguardian.modelo.Senha;
 
 /**
- * Diálogo que revela a senha de um registro e permite copiá-la.
+ * Mostra uma senha recém-gerada e permite copiá-la com segurança.
  */
 @SuppressWarnings({"serial", "this-escape"})
-public class DialogoMostrarSenha extends JDialog {
+public final class DialogoMostrarSenha extends JDialog {
 
     private static final int SEGUNDOS_CLIPBOARD = 30;
 
     private final String valorSenha;
-    private final String nota;
     private final JPasswordField campoSenha = new JPasswordField();
-    private final JCheckBox mostrar = new JCheckBox("Mostrar", true);
     private final JLabel status = new JLabel(" ");
-    private final JButton copiar = EstiloSwing.primario("Copiar senha");
-    private final JButton fechar = EstiloSwing.secundario("Fechar");
     private final Timer limparClipboard;
 
     public DialogoMostrarSenha(Window dono, Senha registro, String valorSenha) {
         this(dono, registro, valorSenha, null);
     }
 
-    /**
-     * Mostra a senha com uma observação opcional, usada quando ela foi
-     * substituída automaticamente.
-     */
     public DialogoMostrarSenha(Window dono, Senha registro, String valorSenha,
                                String nota) {
-        super(dono, "Senha", ModalityType.APPLICATION_MODAL);
+        super(dono, "Senha substituída", ModalityType.APPLICATION_MODAL);
         this.valorSenha = valorSenha;
-        this.nota = nota;
 
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
         setResizable(false);
-        setContentPane(criarConteudo(registro));
-        getRootPane().setDefaultButton(copiar);
+        setContentPane(criarConteudo(registro, nota));
 
         campoSenha.setText(valorSenha);
         campoSenha.setEchoChar((char) 0);
 
-        mostrar.addActionListener(e ->
-                campoSenha.setEchoChar(mostrar.isSelected() ? (char) 0 : '•'));
-        copiar.addActionListener(e -> copiarSenha());
-        fechar.addActionListener(e -> dispose());
-
-        limparClipboard = new Timer(SEGUNDOS_CLIPBOARD * 1000, e -> limparClipboard());
+        limparClipboard = new Timer(SEGUNDOS_CLIPBOARD * 1000,
+                e -> limparClipboard());
         limparClipboard.setRepeats(false);
 
         getRootPane().getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW)
@@ -88,15 +77,15 @@ public class DialogoMostrarSenha extends JDialog {
             }
         });
 
-        addWindowListener(new java.awt.event.WindowAdapter() {
+        addWindowListener(new WindowAdapter() {
             @Override
-            public void windowOpened(java.awt.event.WindowEvent e) {
+            public void windowOpened(WindowEvent e) {
                 campoSenha.requestFocusInWindow();
                 campoSenha.selectAll();
             }
 
             @Override
-            public void windowClosed(java.awt.event.WindowEvent e) {
+            public void windowClosed(WindowEvent e) {
                 campoSenha.setText("");
             }
         });
@@ -105,80 +94,94 @@ public class DialogoMostrarSenha extends JDialog {
         setLocationRelativeTo(dono);
     }
 
-    private JPanel criarConteudo(Senha registro) {
-        JPanel conteudo = new JPanel();
+    private JPanel criarConteudo(Senha registro, String nota) {
+        JPanel conteudo = new JPanel(new BorderLayout(0, 18));
         conteudo.setBackground(EstiloSwing.SUPERFICIE);
-        conteudo.setLayout(new BoxLayout(conteudo, BoxLayout.Y_AXIS));
-        conteudo.setBorder(new EmptyBorder(26, 30, 22, 30));
-        conteudo.setPreferredSize(new Dimension(
-                nota == null || nota.isBlank() ? 460 : 490,
-                nota == null || nota.isBlank() ? 300 : 340));
+        conteudo.setBorder(new EmptyBorder(26, 30, 20, 30));
 
-        JLabel titulo = EstiloSwing.titulo(registro.getServico(), 21,
-                EstiloSwing.PRIMARIA);
+        JPanel cabecalho = new JPanel(new BorderLayout(16, 0));
+        cabecalho.setOpaque(false);
+
+        JLabel icone = new JLabel(new IconeSucesso(50));
+        icone.setVerticalAlignment(JLabel.TOP);
+
+        JPanel textos = new JPanel();
+        textos.setOpaque(false);
+        textos.setLayout(new BoxLayout(textos, BoxLayout.Y_AXIS));
+
+        JLabel titulo = EstiloSwing.titulo(
+                "Senha substituída com sucesso", 20, EstiloSwing.TEXTO);
         titulo.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        JLabel subtitulo = new JLabel("Login: " + registro.getLogin());
-        subtitulo.setFont(EstiloSwing.fonte(13, Font.PLAIN));
-        subtitulo.setForeground(EstiloSwing.TEXTO_SUAVE);
-        subtitulo.setAlignmentX(Component.LEFT_ALIGNMENT);
+        JLabel contexto = EstiloSwing.texto(
+                registro.getServico() + "  •  " + registro.getLogin(),
+                12, EstiloSwing.TEXTO_SUAVE);
+        contexto.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        textos.add(titulo);
+        textos.add(Box.createVerticalStrut(5));
+        textos.add(contexto);
+
+        cabecalho.add(icone, BorderLayout.WEST);
+        cabecalho.add(textos, BorderLayout.CENTER);
+
+        JPanel corpo = new JPanel();
+        corpo.setOpaque(false);
+        corpo.setLayout(new BoxLayout(corpo, BoxLayout.Y_AXIS));
+
+        JLabel instrucao = EstiloSwing.texto(
+                "Copie a nova senha e atualize o serviço correspondente.",
+                13, EstiloSwing.TEXTO_SUAVE);
+        instrucao.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         campoSenha.setEditable(false);
+        EstiloSwing.estilizarCampo(campoSenha);
         campoSenha.setFont(new Font(Font.MONOSPACED, Font.BOLD, 19));
-        campoSenha.setForeground(EstiloSwing.TEXTO);
-        campoSenha.setBackground(new Color(0xF9FAFB));
+        campoSenha.setForeground(EstiloSwing.DESTAQUE);
+        campoSenha.setBackground(EstiloSwing.SUPERFICIE_SUAVE);
         campoSenha.setHorizontalAlignment(JPasswordField.CENTER);
-        campoSenha.setBorder(new CompoundBorder(
-                new LineBorder(EstiloSwing.BORDA, 1, true),
-                new EmptyBorder(14, 12, 14, 12)
-        ));
+        campoSenha.setMaximumSize(new Dimension(Integer.MAX_VALUE, 56));
+        campoSenha.setPreferredSize(new Dimension(420, 56));
         campoSenha.setAlignmentX(Component.LEFT_ALIGNMENT);
-        campoSenha.setMaximumSize(new Dimension(Integer.MAX_VALUE, 58));
 
-        mostrar.setOpaque(false);
-        mostrar.setFont(EstiloSwing.fonte(12, Font.PLAIN));
-        mostrar.setForeground(EstiloSwing.TEXTO_SUAVE);
-        mostrar.setFocusPainted(false);
-
-        JPanel opcoes = new JPanel(new BorderLayout(8, 0));
+        JPanel opcoes = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         opcoes.setOpaque(false);
         opcoes.setAlignmentX(Component.LEFT_ALIGNMENT);
-        opcoes.setMaximumSize(new Dimension(Integer.MAX_VALUE, 42));
-        opcoes.add(mostrar, BorderLayout.WEST);
-        opcoes.add(copiar, BorderLayout.EAST);
+        opcoes.setMaximumSize(new Dimension(Integer.MAX_VALUE, 44));
+
+        JButton copiar = EstiloSwing.primario("Copiar senha",
+                Icones.copiar(16, Color.WHITE));
+        JButton fechar = EstiloSwing.secundario("Fechar");
+
+        copiar.addActionListener(e -> copiarSenha());
+        fechar.addActionListener(e -> dispose());
+
+        opcoes.add(fechar);
+        opcoes.add(copiar);
 
         status.setFont(EstiloSwing.fonte(11, Font.PLAIN));
         status.setForeground(EstiloSwing.TEXTO_SUAVE);
         status.setAlignmentX(Component.LEFT_ALIGNMENT);
-        status.setMaximumSize(new Dimension(Integer.MAX_VALUE, 30));
 
-        JPanel rodape = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
-        rodape.setOpaque(false);
-        rodape.setAlignmentX(Component.LEFT_ALIGNMENT);
-        rodape.setMaximumSize(new Dimension(Integer.MAX_VALUE, 42));
-        rodape.add(fechar);
+        corpo.add(instrucao);
+        corpo.add(Box.createVerticalStrut(14));
+        corpo.add(campoSenha);
+        corpo.add(Box.createVerticalStrut(6));
+        corpo.add(status);
 
-        conteudo.add(titulo);
-        conteudo.add(Box.createVerticalStrut(5));
-        conteudo.add(subtitulo);
-
-        if (nota != null && !nota.isBlank()) {
-            JLabel aviso = new JLabel(nota);
-            aviso.setFont(EstiloSwing.fonte(12, Font.BOLD));
-            aviso.setForeground(EstiloSwing.DESTAQUE);
+        if (nota != null && !nota.trim().isEmpty()) {
+            JLabel aviso = EstiloSwing.texto(nota, 12, EstiloSwing.AVISO);
             aviso.setAlignmentX(Component.LEFT_ALIGNMENT);
-            conteudo.add(Box.createVerticalStrut(8));
-            conteudo.add(aviso);
+            corpo.add(Box.createVerticalStrut(10));
+            corpo.add(aviso);
         }
 
-        conteudo.add(Box.createVerticalStrut(20));
-        conteudo.add(campoSenha);
-        conteudo.add(Box.createVerticalStrut(12));
-        conteudo.add(opcoes);
-        conteudo.add(Box.createVerticalStrut(6));
-        conteudo.add(status);
-        conteudo.add(Box.createVerticalGlue());
-        conteudo.add(rodape);
+        corpo.add(Box.createVerticalGlue());
+        corpo.add(opcoes);
+
+        conteudo.add(cabecalho, BorderLayout.NORTH);
+        conteudo.add(corpo, BorderLayout.CENTER);
+        getRootPane().setDefaultButton(copiar);
 
         return conteudo;
     }
@@ -187,7 +190,7 @@ public class DialogoMostrarSenha extends JDialog {
         try {
             Clipboard clipboard = Toolkit.getDefaultToolkit().getSystemClipboard();
             clipboard.setContents(new StringSelection(valorSenha), null);
-            status.setForeground(EstiloSwing.DESTAQUE);
+            status.setForeground(EstiloSwing.SUCESSO);
             status.setText("Copiada. A área de transferência será limpa em "
                     + SEGUNDOS_CLIPBOARD + " segundos.");
             limparClipboard.restart();
@@ -212,6 +215,39 @@ public class DialogoMostrarSenha extends JDialog {
             }
         } catch (Exception ignorada) {
             // Se o clipboard estiver indisponível, não há o que limpar.
+        }
+    }
+
+    private static final class IconeSucesso implements Icon {
+
+        private final int tamanho;
+
+        private IconeSucesso(int tamanho) {
+            this.tamanho = tamanho;
+        }
+
+        @Override
+        public int getIconWidth() {
+            return tamanho;
+        }
+
+        @Override
+        public int getIconHeight() {
+            return tamanho;
+        }
+
+        @Override
+        public void paintIcon(Component componente, Graphics g, int x, int y) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
+                    RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.translate(x, y);
+            g2.setColor(EstiloSwing.SUCESSO);
+            g2.fillOval(0, 0, tamanho, tamanho);
+            Icon desenho = Icones.check(28, Color.WHITE);
+            int margem = (tamanho - desenho.getIconWidth()) / 2;
+            desenho.paintIcon(componente, g2, margem, margem + 1);
+            g2.dispose();
         }
     }
 }

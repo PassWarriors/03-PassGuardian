@@ -1,9 +1,16 @@
-# Arquivos compilados
+# Artefatos gerados pelos scripts .sh (build.sh, test.sh etc.)
 bin/
+bin-test/
 build/
 dist/
 target/
 *.class
+out/
+
+# Backups de editores e scripts
+*~
+*.bak
+*.orig
 
 # Configurações locais de IDE
 .settings/

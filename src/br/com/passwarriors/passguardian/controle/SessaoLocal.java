@@ -36,6 +36,6 @@ public final class SessaoLocal {
             configurado = System.getenv(chave);
         }
 
-        return configurado == null || configurado.isBlank() ? padrao : configurado;
+        return configurado == null || configurado.trim().isEmpty() ? padrao : configurado;
     }
 }

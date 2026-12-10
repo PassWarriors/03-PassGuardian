@@ -17,11 +17,9 @@ public class InicializadorBanco {
     }
 
     public boolean bancoExiste() throws SQLException {
-        String sql = """
-                SELECT SCHEMA_NAME
-                FROM INFORMATION_SCHEMA.SCHEMATA
-                WHERE SCHEMA_NAME = ?
-                """;
+        String sql = "SELECT SCHEMA_NAME\n"
+                + "FROM INFORMATION_SCHEMA.SCHEMATA\n"
+                + "WHERE SCHEMA_NAME = ?";
 
         try (Connection conn = conexao.getConexaoServidor();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
@@ -62,13 +60,11 @@ public class InicializadorBanco {
     }
 
     public boolean tabelasExistem() throws SQLException {
-        String sql = """
-                SELECT COUNT(*)
-                FROM INFORMATION_SCHEMA.TABLES
-                WHERE TABLE_SCHEMA = ?
-                  AND TABLE_NAME IN ('tbUsuario', 'tbSenha')
-                  AND TABLE_TYPE = 'BASE TABLE'
-                """;
+        String sql = "SELECT COUNT(*)\n"
+                + "FROM INFORMATION_SCHEMA.TABLES\n"
+                + "WHERE TABLE_SCHEMA = ?\n"
+                + "  AND TABLE_NAME IN ('tbUsuario', 'tbSenha')\n"
+                + "  AND TABLE_TYPE = 'BASE TABLE'";
 
         try (Connection conn = conexao.getConexaoPassGuardian();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
@@ -85,13 +81,11 @@ public class InicializadorBanco {
      * Verifica se a tabela antiga {@code tbCredencial} ainda existe.
      */
     public boolean tabelaAntigaExiste() throws SQLException {
-        String sql = """
-                SELECT COUNT(*)
-                FROM INFORMATION_SCHEMA.TABLES
-                WHERE TABLE_SCHEMA = ?
-                  AND TABLE_NAME = 'tbCredencial'
-                  AND TABLE_TYPE = 'BASE TABLE'
-                """;
+        String sql = "SELECT COUNT(*)\n"
+                + "FROM INFORMATION_SCHEMA.TABLES\n"
+                + "WHERE TABLE_SCHEMA = ?\n"
+                + "  AND TABLE_NAME = 'tbCredencial'\n"
+                + "  AND TABLE_TYPE = 'BASE TABLE'";
 
         try (Connection conn = conexao.getConexaoPassGuardian();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
@@ -120,31 +114,27 @@ public class InicializadorBanco {
     }
 
     public void criarTabelas() throws SQLException {
-        String sqlUsuario = """
-                CREATE TABLE IF NOT EXISTS tbUsuario (
-                    id INT AUTO_INCREMENT PRIMARY KEY,
-                    nome VARCHAR(100) NOT NULL,
-                    email VARCHAR(150) NOT NULL UNIQUE,
-                    senha_hash VARCHAR(255) NOT NULL,
-                    salt_autenticacao VARCHAR(64) NOT NULL,
-                    salt_criptografia VARCHAR(64) NOT NULL
-                ) ENGINE=InnoDB
-                """;
+        String sqlUsuario = "CREATE TABLE IF NOT EXISTS tbUsuario (\n"
+                + "    id INT AUTO_INCREMENT PRIMARY KEY,\n"
+                + "    nome VARCHAR(100) NOT NULL,\n"
+                + "    email VARCHAR(150) NOT NULL UNIQUE,\n"
+                + "    senha_hash VARCHAR(255) NOT NULL,\n"
+                + "    salt_autenticacao VARCHAR(64) NOT NULL,\n"
+                + "    salt_criptografia VARCHAR(64) NOT NULL\n"
+                + ") ENGINE=InnoDB";
 
-        String sqlSenha = """
-                CREATE TABLE IF NOT EXISTS tbSenha (
-                    id INT AUTO_INCREMENT PRIMARY KEY,
-                    usuario_id INT NOT NULL,
-                    servico VARCHAR(100) NOT NULL,
-                    login VARCHAR(150) NOT NULL,
-                    senha_cifrada TEXT NOT NULL,
-                    iv VARCHAR(64) NOT NULL,
-                    observacoes VARCHAR(255),
-                    CONSTRAINT fk_senha_usuario
-                        FOREIGN KEY (usuario_id) REFERENCES tbUsuario(id)
-                        ON DELETE CASCADE
-                ) ENGINE=InnoDB
-                """;
+        String sqlSenha = "CREATE TABLE IF NOT EXISTS tbSenha (\n"
+                + "    id INT AUTO_INCREMENT PRIMARY KEY,\n"
+                + "    usuario_id INT NOT NULL,\n"
+                + "    servico VARCHAR(100) NOT NULL,\n"
+                + "    login VARCHAR(150) NOT NULL,\n"
+                + "    senha_cifrada TEXT NOT NULL,\n"
+                + "    iv VARCHAR(64) NOT NULL,\n"
+                + "    observacoes VARCHAR(255),\n"
+                + "    CONSTRAINT fk_senha_usuario\n"
+                + "        FOREIGN KEY (usuario_id) REFERENCES tbUsuario(id)\n"
+                + "        ON DELETE CASCADE\n"
+                + ") ENGINE=InnoDB";
 
         try (Connection conn = conexao.getConexaoPassGuardian()) {
 
